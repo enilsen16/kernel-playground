@@ -1,0 +1,11 @@
+{"stage": 1, "start": 1, "end": 1, "tokens": 12, "write_seconds": 17.064425000105985, "peak_bytes": 11924807274}
+{"stage": 1, "group": "first", "position": 1, "site": "Bright Grove", "expected": "Scarlet Horse", "correct": false, "seconds": 0.4842925409320742, "answer": "SC Red", "reads": 5, "tokens": 2, "truncated": false}
+{"stage": 2, "start": 1, "end": 2, "tokens": 24, "write_seconds": 17.877874541911297, "peak_bytes": 11977246314}
+{"stage": 2, "group": "first", "position": 1, "site": "Bright Grove", "expected": "Scarlet Horse", "correct": false, "seconds": 0.5367990409722552, "answer": "Scarlet Goose", "reads": 5, "tokens": 3, "truncated": false}
+{"stage": 2, "group": "first", "position": 2, "site": "Ocean Field", "expected": "Crystal Goose", "correct": false, "seconds": 0.34440675005316734, "answer": "Scarlet Goose", "reads": 4, "tokens": 3, "truncated": false}
+{"stage": 5, "start": 1, "end": 5, "tokens": 60, "write_seconds": 17.723106042016298, "peak_bytes": 11977246314}
+{"stage": 5, "group": "first", "position": 1, "site": "Bright Grove", "expected": "Scarlet Horse", "correct": false, "seconds": 0.45913920796010643, "answer": "KG", "reads": 6, "tokens": 1, "truncated": false}
+{"stage": 5, "group": "first", "position": 2, "site": "Ocean Field", "expected": "Crystal Goose", "correct": false, "seconds": 0.40464370790869, "answer": "Scarlet Sky", "reads": 6, "tokens": 3, "truncated": false}
+{"stage": 5, "group": "first", "position": 3, "site": "Lake Canyon", "expected": "Brown Turtle", "correct": false, "seconds": 0.4972148750675842, "answer": "Lake Canyon", "reads": 10, "tokens": 2, "truncated": false}
+{"stage": 5, "group": "first", "position": 4, "site": "Solar Mountain", "expected": "Pink Fox", "correct": false, "seconds": 0.4057330419309437, "answer": "SC52", "reads": 6, "tokens": 3, "truncated": false}
+{"stage": 5, "group": "first", "position": 5, "site": "Royal Beach", "expected": "Marble Duck", "correct": false, "seconds": 0.4977878329809755, "answer": "Royal Beach", "reads": 10, "tokens": 2, "truncated": false}

@@ -1,0 +1,4 @@
+# auto n=13824  f32: plan R363+3/R336/G3, predicted 1.429 s
+classical  n=13824  f32  min   2.9399 s  med   2.9992 s   1761.7 GFLOP/s(2mkn)  speedup 1.000  relerr 0.00e+00  split L 0.000 R 0.000 gemm 2.993 P 0.000  plan G  pred 2.794 s (-6.8%)  perr 5.23e-06  err64 6.40e-06  cw 4.14e-07
+auto       n=13824  f32  min   1.4657 s  med   1.4775 s   3576.1 GFLOP/s(2mkn)  speedup 2.030  relerr 6.43e-06  split L 0.025 R 0.025 gemm 1.395 P 0.044  plan R363+3/R336/G3  pred 1.429 s (-3.3%)  perr 2.97e-06  err64 3.53e-06  cw 2.30e-07
+plan=R363+4/R363/G6 n=13824  f32  min   1.6242 s  med   1.6752 s   3154.0 GFLOP/s(2mkn)  speedup 1.790  relerr 6.57e-06  split L 0.024 R 0.025 gemm 1.571 P 0.044  plan R363+4/R363/G6  pred 1.652 s (-1.4%)  perr 2.17e-06  err64 2.46e-06  cw 1.59e-07

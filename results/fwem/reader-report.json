@@ -1,0 +1,96 @@
+{
+  "loss": [
+    3.216242965310812,
+    2.4720202994843326,
+    2.209313868234555
+  ],
+  "validation": [
+    {
+      "correct": 4,
+      "reads": 364,
+      "permutation_histogram": {
+        "1": 28,
+        "2": 125,
+        "3": 221,
+        "4": 198,
+        "5": 106,
+        "6": 37,
+        "7": 5
+      },
+      "permutations_matching_or_better": 346
+    },
+    {
+      "correct": 5,
+      "reads": 203,
+      "permutation_histogram": {
+        "3": 192,
+        "4": 336,
+        "5": 192
+      },
+      "permutations_matching_or_better": 192
+    },
+    {
+      "correct": 4,
+      "reads": 182,
+      "permutation_histogram": {
+        "1": 12,
+        "2": 76,
+        "3": 164,
+        "4": 204,
+        "5": 176,
+        "6": 88
+      },
+      "permutations_matching_or_better": 468
+    },
+    {
+      "correct": 3,
+      "reads": 207,
+      "permutation_histogram": {
+        "1": 8,
+        "2": 68,
+        "3": 160,
+        "4": 248,
+        "5": 160,
+        "6": 68,
+        "7": 8
+      },
+      "permutations_matching_or_better": 644
+    }
+  ],
+  "all": {
+    "n": 100,
+    "original": 67,
+    "trained": 68,
+    "helped": 1,
+    "hurt": 0,
+    "original_reads": 235,
+    "trained_reads": 343,
+    "kitchen_gold": 14,
+    "kitchen_original": 24,
+    "kitchen_trained": 33
+  },
+  "evicted": {
+    "n": 25,
+    "original": 2,
+    "trained": 2,
+    "helped": 0,
+    "hurt": 0,
+    "original_reads": 224,
+    "trained_reads": 324,
+    "kitchen_gold": 2,
+    "kitchen_original": 13,
+    "kitchen_trained": 22
+  },
+  "visible": {
+    "n": 75,
+    "original": 65,
+    "trained": 66,
+    "helped": 1,
+    "hurt": 0,
+    "original_reads": 11,
+    "trained_reads": 19,
+    "kitchen_gold": 12,
+    "kitchen_original": 11,
+    "kitchen_trained": 11
+  }
+}

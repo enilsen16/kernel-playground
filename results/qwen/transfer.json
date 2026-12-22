@@ -1,0 +1,79 @@
+{
+  "overall": {
+    "total": 180,
+    "base_exact": 0,
+    "base_within_10pct": 0,
+    "base_invalid": 180,
+    "adapter_exact": 179,
+    "adapter_within_10pct": 179,
+    "adapter_invalid": 0,
+    "gained": 179,
+    "lost": 0
+  },
+  "flops": {
+    "total": 30,
+    "base_exact": 0,
+    "base_within_10pct": 0,
+    "base_invalid": 30,
+    "adapter_exact": 30,
+    "adapter_within_10pct": 30,
+    "adapter_invalid": 0,
+    "gained": 30,
+    "lost": 0
+  },
+  "output_size": {
+    "total": 30,
+    "base_exact": 0,
+    "base_within_10pct": 0,
+    "base_invalid": 30,
+    "adapter_exact": 30,
+    "adapter_within_10pct": 30,
+    "adapter_invalid": 0,
+    "gained": 30,
+    "lost": 0
+  },
+  "reworded_flops": {
+    "total": 30,
+    "base_exact": 0,
+    "base_within_10pct": 0,
+    "base_invalid": 30,
+    "adapter_exact": 30,
+    "adapter_within_10pct": 30,
+    "adapter_invalid": 0,
+    "gained": 30,
+    "lost": 0
+  },
+  "reworded_output_size": {
+    "total": 30,
+    "base_exact": 0,
+    "base_within_10pct": 0,
+    "base_invalid": 30,
+    "adapter_exact": 29,
+    "adapter_within_10pct": 29,
+    "adapter_invalid": 0,
+    "gained": 29,
+    "lost": 0
+  },
+  "reworded_storage": {
+    "total": 30,
+    "base_exact": 0,
+    "base_within_10pct": 0,
+    "base_invalid": 30,
+    "adapter_exact": 30,
+    "adapter_within_10pct": 30,
+    "adapter_invalid": 0,
+    "gained": 30,
+    "lost": 0
+  },
+  "storage": {
+    "total": 30,
+    "base_exact": 0,
+    "base_within_10pct": 0,
+    "base_invalid": 30,
+    "adapter_exact": 30,
+    "adapter_within_10pct": 30,
+    "adapter_invalid": 0,
+    "gained": 30,
+    "lost": 0
+  }
+}

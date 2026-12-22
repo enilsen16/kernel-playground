@@ -1,0 +1,4 @@
+# auto n=13824  f64: plan SW/D48+3/R363/G6, predicted 4.802 s
+classical  n=13824  f64  min  14.0233 s  med  14.5190 s    363.9 GFLOP/s(2mkn)  speedup 1.000  relerr 0.00e+00  split L 0.000 R 0.000 gemm 14.902 P 0.000  plan G  pred 11.766 s (-19.0%)  perr 9.45e-15
+auto       n=13824  f64  min   4.8690 s  med   4.9164 s   1074.7 GFLOP/s(2mkn)  speedup 2.953  relerr 1.34e-14  split L 0.142 R 0.140 gemm 4.520 P 0.144  plan SW/D48+3/R363/G6  pred 4.802 s (-2.3%)  perr 7.86e-15
+plan=R363+4/R336/G3 n=13824  f64  min   5.0817 s  med   5.1127 s   1033.4 GFLOP/s(2mkn)  speedup 2.840  relerr 1.33e-14  split L 0.047 R 0.048 gemm 4.945 P 0.078  plan R363+4/R336/G3  pred 5.073 s (-0.8%)  perr 5.83e-15

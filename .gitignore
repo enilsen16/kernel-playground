@@ -1,0 +1,3 @@
+__pycache__/
+# Generated training files and model outputs
+/runs/

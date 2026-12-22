@@ -1,0 +1,4 @@
+{"question": "Where was the backup calibration key for Observatory Delta moved?", "memory": true, "seconds": 0.962837417027913, "answer": "The backup calibration key for Observatory Delta was moved to **Vault 39**.", "reads": 5, "tokens": 16, "truncated": false}
+{"question": "According to the field log, what is the radio beacon's new call sign? Answer in a few words.", "memory": true, "seconds": 0.4566293749958277, "answer": "Silver Otter", "reads": 7, "tokens": 3, "truncated": false}
+{"question": "Where is the spare telescope lens stored?", "memory": true, "seconds": 0.44171295897103846, "answer": "In Locker 39", "reads": 6, "tokens": 5, "truncated": false}
+{"question": "What color is Project Kestrel's telescope?", "memory": true, "seconds": 0.30115950002800673, "answer": "Silver", "reads": 5, "tokens": 1, "truncated": false}

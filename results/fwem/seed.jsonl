@@ -1,0 +1,5 @@
+{"write_seconds": 17.65238645800855}
+{"question": "According to the field log, where was the backup calibration key for Observatory Delta moved? Answer in a few words.", "answer": "Vault 7", "reads": 5, "tokens": 3, "truncated": false}
+{"question": "According to the field log, what is the radio beacon's new call sign? Answer in a few words.", "answer": "Copper Finch", "reads": 6, "tokens": 3, "truncated": false}
+{"question": "According to the field log, where is the spare telescope lens? Answer in a few words.", "answer": "In the spare parts bin.", "reads": 16, "tokens": 6, "truncated": false}
+{"question": "Where was the backup calibration key for Observatory Delta moved?", "answer": "The backup calibration key for Observatory Delta was moved to **Vault 7B**.", "reads": 4, "tokens": 16, "truncated": false}

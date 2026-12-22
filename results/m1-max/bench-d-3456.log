@@ -1,0 +1,5 @@
+# auto n=3456   f64: plan SW+3/R363/G6, predicted 0.102 s
+# compensated f64 reference in 2.6 s
+classical  n=3456   f64  min   0.1534 s  med   0.1555 s    530.8 GFLOP/s(2mkn)  speedup 1.000  relerr 0.00e+00  split L 0.000 R 0.000 gemm 0.155 P 0.000  plan G  pred 0.161 s (+3.5%)  perr 4.72e-15  err64 4.75e-15  cw 5.73e-16
+auto       n=3456   f64  min   0.1037 s  med   0.1051 s    785.2 GFLOP/s(2mkn)  speedup 1.479  relerr 5.30e-15  split L 0.003 R 0.002 gemm 0.098 P 0.002  plan SW+3/R363/G6  pred 0.102 s (-2.5%)  perr 3.02e-15  err64 3.29e-15  cw 3.97e-16
+plan=R363/G4 n=3456   f64  min   0.1197 s  med   0.1233 s    669.6 GFLOP/s(2mkn)  speedup 1.262  relerr 4.89e-15  split L 0.003 R 0.003 gemm 0.112 P 0.005  plan R363/G4  pred 0.122 s (-0.7%)  perr 2.47e-15  err64 2.76e-15  cw 3.31e-16

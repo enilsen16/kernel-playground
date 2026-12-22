@@ -1,0 +1,169 @@
+{
+  "selection": {
+    "selected": 192,
+    "valid_correct": {
+      "64": 0,
+      "128": 0,
+      "192": 1
+    }
+  },
+  "dataset_sha256": "f8939d869e46f99490d2c6c974411d7b1fe872b0ae3e42e52162848c3be3ad41",
+  "valid": {
+    "overall": {
+      "total": 83,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 62,
+      "adapter_exact": 1,
+      "adapter_within_10pct": 12,
+      "adapter_invalid": 0,
+      "gained": 1,
+      "lost": 0
+    },
+    "efficiency": {
+      "total": 2,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 2,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 1,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    "flops": {
+      "total": 25,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 9,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 1,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    "output_size": {
+      "total": 25,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 22,
+      "adapter_exact": 1,
+      "adapter_within_10pct": 5,
+      "adapter_invalid": 0,
+      "gained": 1,
+      "lost": 0
+    },
+    "speedup": {
+      "total": 4,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 3,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 1,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    "storage": {
+      "total": 25,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 25,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 4,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    "throughput_change": {
+      "total": 2,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 1,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 0,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    }
+  },
+  "test": {
+    "overall": {
+      "total": 112,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 86,
+      "adapter_exact": 1,
+      "adapter_within_10pct": 14,
+      "adapter_invalid": 2,
+      "gained": 1,
+      "lost": 0
+    },
+    "efficiency": {
+      "total": 3,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 2,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 3,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    "flops": {
+      "total": 34,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 18,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 1,
+      "adapter_invalid": 1,
+      "gained": 0,
+      "lost": 0
+    },
+    "output_size": {
+      "total": 34,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 26,
+      "adapter_exact": 1,
+      "adapter_within_10pct": 8,
+      "adapter_invalid": 0,
+      "gained": 1,
+      "lost": 0
+    },
+    "speedup": {
+      "total": 4,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 4,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 0,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    "storage": {
+      "total": 34,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 34,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 2,
+      "adapter_invalid": 1,
+      "gained": 0,
+      "lost": 0
+    },
+    "throughput_change": {
+      "total": 3,
+      "base_exact": 0,
+      "base_within_10pct": 0,
+      "base_invalid": 2,
+      "adapter_exact": 0,
+      "adapter_within_10pct": 0,
+      "adapter_invalid": 0,
+      "gained": 0,
+      "lost": 0
+    }
+  }
+}

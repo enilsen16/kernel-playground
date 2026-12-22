@@ -1,0 +1,32 @@
+{
+  "all": {
+    "stories": 100,
+    "fwem": 67,
+    "no_reads": 66,
+    "helped": 2,
+    "hurt": 1,
+    "consulted": 28,
+    "gate": 0.3770182512700558,
+    "reads": 2.35
+  },
+  "visible": {
+    "stories": 75,
+    "fwem": 65,
+    "no_reads": 66,
+    "helped": 0,
+    "hurt": 1,
+    "consulted": 3,
+    "gate": 0.30216682493686675,
+    "reads": 0.14666666666666667
+  },
+  "evicted": {
+    "stories": 25,
+    "fwem": 2,
+    "no_reads": 0,
+    "helped": 2,
+    "hurt": 0,
+    "consulted": 25,
+    "gate": 0.6015725302696228,
+    "reads": 8.96
+  }
+}

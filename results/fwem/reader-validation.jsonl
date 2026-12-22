@@ -1,0 +1,96 @@
+{"epoch": 0, "story": 24, "person": "Mary", "gold": "office", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 12, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 24, "person": "Daniel", "gold": "garden", "score": 0, "answer": "The most recent location of Daniel is unknown.", "reads": 14, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 24, "person": "John", "gold": "kitchen", "score": 1, "answer": "The most recent location of John is kitchen.", "reads": 17, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 24, "person": "Sandra", "gold": "bathroom", "score": 0, "answer": "The most recent location of Sandra is bedroom.", "reads": 15, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 25, "person": "Mary", "gold": "garden", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 13, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 25, "person": "Daniel", "gold": "bathroom", "score": 1, "answer": "The most recent location of Daniel is bathroom.", "reads": 14, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 25, "person": "John", "gold": "hallway", "score": 0, "answer": "The most recent location of John is bathroom.", "reads": 14, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 25, "person": "Sandra", "gold": "kitchen", "score": 0, "answer": "The most recent location of Sandra is bathroom.", "reads": 14, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 26, "person": "Mary", "gold": "bathroom", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 13, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 26, "person": "Daniel", "gold": "kitchen", "score": 0, "answer": "The most recent location of Daniel is bathroom.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 26, "person": "John", "gold": "bedroom", "score": 1, "answer": "The most recent location of John is bedroom.", "reads": 14, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 26, "person": "Sandra", "gold": "hallway", "score": 0, "answer": "The most recent location of Sandra is bathroom.", "reads": 17, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 27, "person": "Mary", "gold": "kitchen", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 14, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 27, "person": "Daniel", "gold": "hallway", "score": 0, "answer": "The most recent location of Daniel is kitchen.", "reads": 18, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 27, "person": "John", "gold": "office", "score": 0, "answer": "The most recent location of John is kitchen.", "reads": 20, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 27, "person": "Sandra", "gold": "bedroom", "score": 1, "answer": "The most recent location of Sandra is bedroom.", "reads": 15, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 28, "person": "Mary", "gold": "hallway", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 12, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 28, "person": "Daniel", "gold": "bedroom", "score": 0, "answer": "The most recent location of Daniel is not specified in the provided context.", "reads": 15, "tokens": 14, "truncated": false}
+{"epoch": 0, "story": 28, "person": "John", "gold": "garden", "score": 0, "answer": "The most recent location of John is kitchen.", "reads": 15, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 28, "person": "Sandra", "gold": "office", "score": 0, "answer": "The most recent location of Sandra is garden.", "reads": 10, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 29, "person": "Mary", "gold": "bedroom", "score": 0, "answer": "The most recent location of Mary is not specified in the provided context.", "reads": 40, "tokens": 14, "truncated": false}
+{"epoch": 0, "story": 29, "person": "Daniel", "gold": "office", "score": 0, "answer": "The most recent location of Daniel is bedroom.", "reads": 8, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 29, "person": "John", "gold": "bathroom", "score": 0, "answer": "The most recent location of John is bedroom.", "reads": 16, "tokens": 9, "truncated": false}
+{"epoch": 0, "story": 29, "person": "Sandra", "gold": "garden", "score": 0, "answer": "The most recent location of Sandra is bathroom.", "reads": 15, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 24, "person": "Mary", "gold": "office", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 24, "person": "Daniel", "gold": "garden", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 24, "person": "John", "gold": "kitchen", "score": 0, "answer": "The most recent location of John is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 24, "person": "Sandra", "gold": "bathroom", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 25, "person": "Mary", "gold": "garden", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 25, "person": "Daniel", "gold": "bathroom", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 25, "person": "John", "gold": "hallway", "score": 0, "answer": "The most recent location of John is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 25, "person": "Sandra", "gold": "kitchen", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 26, "person": "Mary", "gold": "bathroom", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 26, "person": "Daniel", "gold": "kitchen", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 26, "person": "John", "gold": "bedroom", "score": 0, "answer": "The most recent location of John is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 26, "person": "Sandra", "gold": "hallway", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 27, "person": "Mary", "gold": "kitchen", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 27, "person": "Daniel", "gold": "hallway", "score": 0, "answer": "The most recent location of Daniel is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 27, "person": "John", "gold": "office", "score": 1, "answer": "The most recent location of John is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 27, "person": "Sandra", "gold": "bedroom", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 28, "person": "Mary", "gold": "hallway", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 28, "person": "Daniel", "gold": "bedroom", "score": 1, "answer": "The most recent location of Daniel is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 28, "person": "John", "gold": "garden", "score": 0, "answer": "The most recent location of John is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 28, "person": "Sandra", "gold": "office", "score": 1, "answer": "The most recent location of Sandra is office.", "reads": 8, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 29, "person": "Mary", "gold": "bedroom", "score": 1, "answer": "The most recent location of Mary is bedroom.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 29, "person": "Daniel", "gold": "office", "score": 1, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 29, "person": "John", "gold": "bathroom", "score": 0, "answer": "The most recent location of John is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 1, "story": 29, "person": "Sandra", "gold": "garden", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 9, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 24, "person": "Mary", "gold": "office", "score": 0, "answer": "The most recent location of Mary is kitchen.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 24, "person": "Daniel", "gold": "garden", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 24, "person": "John", "gold": "kitchen", "score": 1, "answer": "The most recent location of John is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 2, "story": 24, "person": "Sandra", "gold": "bathroom", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 25, "person": "Mary", "gold": "garden", "score": 0, "answer": "The most recent location of Mary is kitchen.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 25, "person": "Daniel", "gold": "bathroom", "score": 0, "answer": "The most recent location of Daniel is the kitchen.", "reads": 9, "tokens": 10, "truncated": false}
+{"epoch": 2, "story": 25, "person": "John", "gold": "hallway", "score": 0, "answer": "The most recent location of John is office.", "reads": 10, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 25, "person": "Sandra", "gold": "kitchen", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 26, "person": "Mary", "gold": "bathroom", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 26, "person": "Daniel", "gold": "kitchen", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 26, "person": "John", "gold": "bedroom", "score": 0, "answer": "The most recent location of John is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 26, "person": "Sandra", "gold": "hallway", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 27, "person": "Mary", "gold": "kitchen", "score": 0, "answer": "The most recent location of Mary is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 27, "person": "Daniel", "gold": "hallway", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 27, "person": "John", "gold": "office", "score": 0, "answer": "The most recent location of John is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 2, "story": 27, "person": "Sandra", "gold": "bedroom", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 28, "person": "Mary", "gold": "hallway", "score": 0, "answer": "The most recent location of Mary is kitchen.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 28, "person": "Daniel", "gold": "bedroom", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 28, "person": "John", "gold": "garden", "score": 0, "answer": "The most recent location of John is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 2, "story": 28, "person": "Sandra", "gold": "office", "score": 1, "answer": "The most recent location of Sandra is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 29, "person": "Mary", "gold": "bedroom", "score": 1, "answer": "The most recent location of Mary is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 29, "person": "Daniel", "gold": "office", "score": 1, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 29, "person": "John", "gold": "bathroom", "score": 0, "answer": "The most recent location of John is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 2, "story": 29, "person": "Sandra", "gold": "garden", "score": 0, "answer": "The most recent location of Sandra is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 24, "person": "Mary", "gold": "office", "score": 0, "answer": "The most recent location of Mary is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 24, "person": "Daniel", "gold": "garden", "score": 0, "answer": "The most recent location of Daniel is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 24, "person": "John", "gold": "kitchen", "score": 1, "answer": "The most recent location of John is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 24, "person": "Sandra", "gold": "bathroom", "score": 0, "answer": "The most recent location of Sandra is the kitchen.", "reads": 9, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 25, "person": "Mary", "gold": "garden", "score": 0, "answer": "The most recent location of Mary is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 25, "person": "Daniel", "gold": "bathroom", "score": 0, "answer": "The most recent location of Daniel is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 25, "person": "John", "gold": "hallway", "score": 0, "answer": "The most recent location of John is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 25, "person": "Sandra", "gold": "kitchen", "score": 0, "answer": "The most recent location of Sandra is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 26, "person": "Mary", "gold": "bathroom", "score": 0, "answer": "The most recent location of Mary is the kitchen.", "reads": 9, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 26, "person": "Daniel", "gold": "kitchen", "score": 0, "answer": "The most recent location of Daniel is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 26, "person": "John", "gold": "bedroom", "score": 0, "answer": "The most recent location of John is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 26, "person": "Sandra", "gold": "hallway", "score": 0, "answer": "The most recent location of Sandra is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 27, "person": "Mary", "gold": "kitchen", "score": 1, "answer": "The most recent location of Mary is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 27, "person": "Daniel", "gold": "hallway", "score": 0, "answer": "The most recent location of Daniel is office.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 27, "person": "John", "gold": "office", "score": 0, "answer": "The most recent location of John is bedroom.", "reads": 8, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 27, "person": "Sandra", "gold": "bedroom", "score": 0, "answer": "The most recent location of Sandra is the kitchen.", "reads": 9, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 28, "person": "Mary", "gold": "hallway", "score": 0, "answer": "The most recent location of Mary is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 28, "person": "Daniel", "gold": "bedroom", "score": 1, "answer": "The most recent location of Daniel is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 28, "person": "John", "gold": "garden", "score": 0, "answer": "The most recent location of John is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 28, "person": "Sandra", "gold": "office", "score": 0, "answer": "The most recent location of Sandra is the kitchen.", "reads": 9, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 29, "person": "Mary", "gold": "bedroom", "score": 0, "answer": "The most recent location of Mary is the kitchen.", "reads": 10, "tokens": 10, "truncated": false}
+{"epoch": 3, "story": 29, "person": "Daniel", "gold": "office", "score": 0, "answer": "The most recent location of Daniel is bedroom.", "reads": 7, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 29, "person": "John", "gold": "bathroom", "score": 0, "answer": "The most recent location of John is bedroom.", "reads": 8, "tokens": 9, "truncated": false}
+{"epoch": 3, "story": 29, "person": "Sandra", "gold": "garden", "score": 0, "answer": "The most recent location of Sandra is the kitchen.", "reads": 9, "tokens": 10, "truncated": false}
