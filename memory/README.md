@@ -286,8 +286,10 @@ stay frozen. Gradients flow through Qwen to the reader. During training the
 differentiable MLX recurrence and explicit grouped-query attention replace
 the inference kernels. The loss combines the room tokens' mean cross entropy,
 0.2 times the full answer loss and 0.2 times a gate loss favoring four initial
-reads. This is a local experiment with teacher forcing. It does not reproduce
-the paper's full training procedure.
+reads. The optional `--contrastive` flag adds an InfoNCE term between the same
+question read from the correct store and a store where that person ends in a
+different room, and averages the two answer losses. This is a local experiment
+with teacher forcing. It does not reproduce the paper's full training procedure.
 
 There are 96 questions per epoch. Adam uses a learning rate of 0.0003 with
 global gradient norm clipped to 1, one example per step. The training seed is
@@ -311,6 +313,13 @@ py=runs/fwem/mlx/bin/python
 "$py" -m memory.eval_reader benchmark
 "$py" -m memory.reader_report
 "$py" -m unittest memory.test_reader
+```
+
+For contrastive training, use a new experiment folder and add `--contrastive` to
+the training command. The default weight is 1 and the temperature is 0.1.
+
+```sh
+"$py" -m memory.train_reader --contrastive
 ```
 
 To try the selected adapter on this laptop, pass it explicitly when asking a
@@ -350,3 +359,27 @@ See the [losses](../results/fwem/reader-loss.jsonl), [validation outputs](../res
 and [report](../results/fwem/reader-report.json). The short synthetic stories
 differ substantially from the long, noisy benchmark inputs. The benchmark was
 previously inspected, so these results are exploratory.
+
+### Contrastive reader training on the M1 Max
+
+The contrastive run used the same stores, optimizer, seed and three epochs. Each
+step reads both the correct store and a same-person, different-room negative
+store, so it took 645 seconds for 288 updates with 10.8 GiB peak MLX allocation.
+Mean loss went from 2.863 to 2.265 to 2.114. Validation scored 7, 5 and 5 of 24
+for epochs one to three, against 4/24 for the original reader, so epoch one was
+selected. Only 8 of the 720 story permutations matched or beat its seven correct
+validation answers.
+
+[Paired benchmark results](../results/fwem/reader-contrastive-babilong.jsonl)
+show three gains and no losses: 70/100 versus 67/100 originally. The evicted
+cases improved from 2/25 to 4/25, with two gains and no losses; the extra correct
+answers were story 017 (office) and story 030 (garden). The visible cases scored
+66/75 versus 65/75. The trained reader made 374 reads versus 235 originally and
+356 versus 224 on evicted cases. It still answered kitchen on 16 of the 25
+evicted cases, up from 13 originally, so contrastive training improved paired
+recall but did not remove the kitchen prior. All 28 original replays matched.
+The adapter remains opt-in.
+
+See the [losses](../results/fwem/reader-contrastive-loss.jsonl), [validation
+outputs](../results/fwem/reader-contrastive-validation.jsonl) and
+[report](../results/fwem/reader-contrastive-report.json).

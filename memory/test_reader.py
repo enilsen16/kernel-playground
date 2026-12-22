@@ -38,6 +38,18 @@ class ReaderTraining(unittest.TestCase):
             actual = attention(q, k, v, None, 0.125, mask)
             self.assertTrue(mx.allclose(actual, expected, atol=1e-5).item())
 
+    def test_contrastive_loss(self):
+        from .train_reader import contrastive_loss, train, mx
+        h = mx.array([1.0, 0.0])
+        self.assertAlmostEqual(contrastive_loss(h, h, 0.1).item(), 0.693147, places=5)
+        self.assertLess(contrastive_loss(h, mx.array([0.0, 1.0]), 0.1).item(), 0.01)
+        for bad in (0, -1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                train(contrastive=True, temperature=bad)
+        for bad in (-1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                train(contrastive=True, contrastive_weight=bad)
+
     def test_reader(self):
         from .train_reader import mx, init, Memory, REVISIONS
         model = Memory.__new__(Memory)
