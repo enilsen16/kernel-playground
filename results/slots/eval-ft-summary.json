@@ -1,0 +1,42 @@
+{
+  "recent": {
+    "n": 48,
+    "present": 2,
+    "present_rate": 0.042,
+    "slot_score": 1.0,
+    "recall": 0.042,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "keyword": {
+    "n": 48,
+    "present": 48,
+    "present_rate": 1.0,
+    "slot_score": 1.0,
+    "recall": 1.0,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "salient": {
+    "n": 48,
+    "present": 48,
+    "present_rate": 1.0,
+    "slot_score": 1.0,
+    "recall": 1.0,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "full": {
+    "n": 48,
+    "present": 48,
+    "present_rate": 1.0,
+    "slot_score": 0.917,
+    "recall": 0.917,
+    "recall_when_present": 0.917,
+    "exact_slot_score": 0.917,
+    "paraphrase_slot_score": 0.917
+  }
+}

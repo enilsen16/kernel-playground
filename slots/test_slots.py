@@ -1,0 +1,53 @@
+import unittest
+
+from . import data, select
+
+
+class Slots(unittest.TestCase):
+    def setUp(self):
+        self.count = lambda text: len(text.split())
+        self.text = "\n".join([
+            "The access code for Kestrel Ridge is 58123.",
+            "At 12:30 sensor 42 recorded 17 units in zone A1.",
+            "The access code for Copper Finch is 90417.",
+            "A routine check logged 23 samples from pump 7.",
+            "The weather was clear with wind 9 knots.",
+        ])
+
+    def test_recent_drops_old_facts(self):
+        slots = select.recent(self.text, 12, self.count)
+        self.assertNotIn("58123", slots)
+        self.assertIn("weather", slots)
+
+    def test_keyword_finds_fact(self):
+        slots = select.keyword(self.text, "What is the access code for Kestrel Ridge?",
+                               12, self.count)
+        self.assertIn("58123", slots)
+        self.assertNotIn("90417", slots)
+
+    def test_salient_keeps_fact_lines(self):
+        slots = select.salient(self.text, 20, self.count)
+        self.assertIn("58123", slots)
+        self.assertIn("90417", slots)
+
+    def test_oracle_and_full(self):
+        facts = {"Kestrel Ridge": "58123", "Copper Finch": "90417"}
+        slots = select.oracle(self.text, facts, 20, self.count)
+        self.assertIn("58123", slots)
+        self.assertIn("90417", slots)
+        self.assertEqual(select.select(self.text, "q", "full", 10, self.count), self.text)
+        with self.assertRaises(ValueError):
+            select.select(self.text, "q", "missing", 10, self.count)
+
+    def test_log_has_questions_and_facts(self):
+        log = data.make_log(7, 80, self.count, fact_count=3)
+        self.assertEqual(len(log["facts"]), 3)
+        self.assertEqual(len(log["questions"]), 6)
+        for question in log["questions"]:
+            self.assertIn(question["gold"], log["facts"].values())
+        for code in log["facts"].values():
+            self.assertIn(code, log["text"])
+
+
+if __name__ == "__main__":
+    unittest.main()

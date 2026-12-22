@@ -64,3 +64,7 @@ The follow-up design was informed by the direct test result. In a [separate pair
 ## Fast weight memory on MLX
 
 [Run the Qwen3.5-4B memory experiment](memory/README.md) on Apple silicon.
+
+## Fixed-size slot memory
+
+[Run the Qwen3-1.7B slot-memory fine-tuning experiment](slots/README.md) on Apple silicon.

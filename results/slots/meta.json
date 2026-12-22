@@ -1,0 +1,17 @@
+{
+  "seed": 20261222,
+  "train_logs": 48,
+  "valid_logs": 6,
+  "facts": 4,
+  "budget": 128,
+  "lengths": [
+    512,
+    1024,
+    2048
+  ],
+  "train_policies": [
+    "recent",
+    "keyword",
+    "salient"
+  ]
+}
