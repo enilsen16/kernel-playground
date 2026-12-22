@@ -131,3 +131,33 @@ See the [hard report](../results/slots-hard-final/report.json), [selector
 report](../results/slots-hard-final/selector-report.json), [base
 outputs](../results/slots-hard-final/eval-base.jsonl) and [fine-tuned
 outputs](../results/slots-hard-final/eval-ft.jsonl).
+
+### Full-context fine-tune
+
+The 256-token training limit left two full-context answers at 62/64. The full
+context itself was present in every case, so the next run added full-policy rows
+to the training set and retained up to 2,304 tokens. Batch size 1 kept the MLX
+run within 6.57 GB peak memory and avoided the interrupted batch-size-4 run.
+
+```sh
+full=runs/slots-hard-full
+"$py" -m slots.hard build "$full/data" --model runs/qwen/model --include-full
+"$py" -m slots.hard selector "$full/data" "$full/selector.safetensors"
+"$py" -m slots.hard chat "$full/data" "$full/selector.safetensors" \
+  --model runs/qwen/model
+"$py" -m slots.hard train "$full/data" runs/qwen/model "$full/train" \
+  --iters 240 --batch-size 1 --max-seq-length 2304
+"$py" -m slots.hard eval "$full/data" runs/qwen/model "$full/train" \
+  --label base --selector "$full/selector.safetensors"
+"$py" -m slots.hard eval "$full/data" runs/qwen/model "$full/train" \
+  --label ft --adapter "$full/train/checkpoints" \
+  --selector "$full/selector.safetensors"
+```
+
+On the same 64-question validation set, the full-context adapter reached
+**64/64 (100%)**. Keyword, learned, and oracle slot policies also remained at
+64/64. The base model scored 35/64 on full context, so the improvement comes
+from the long-context fine-tune rather than a change to the evaluation data.
+The saved outputs are in [the full-context report](../results/slots-hard-full/report.json),
+[base outputs](../results/slots-hard-full/eval-base.jsonl), and
+[fine-tuned outputs](../results/slots-hard-full/eval-ft.jsonl).

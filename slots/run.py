@@ -63,7 +63,8 @@ def build(data_dir, model, seed=20261222, train_logs=48, valid_logs=6,
 
 
 def train(data_dir, model, out, iters=120, batch_size=4, max_seq_length=256,
-          learning_rate=0.00003, num_layers=12, seed=42):
+          learning_rate=0.00003, num_layers=12, seed=42,
+          resume_adapter_file=None):
     out = Path(out)
     if out.exists():
         raise FileExistsError("Choose a new output directory")
@@ -78,6 +79,8 @@ def train(data_dir, model, out, iters=120, batch_size=4, max_seq_length=256,
         "--val-batches", "4", "--steps-per-eval", str(max(20, iters // 3)),
         "--save-every", str(max(20, iters // 2)),
     ]
+    if resume_adapter_file is not None:
+        args += ["--resume-adapter-file", str(resume_adapter_file)]
     env = dict(os.environ, HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
     with (out / "train.log").open("x") as log:
         subprocess.run(args, check=True, stdout=log, stderr=subprocess.STDOUT, env=env)

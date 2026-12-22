@@ -1,0 +1,26 @@
+{
+  "seed": 20261223,
+  "train_logs": 48,
+  "valid_logs": 8,
+  "facts": 4,
+  "budget": 128,
+  "lengths": [
+    512,
+    1024,
+    2048
+  ],
+  "train_policies": [
+    "recent",
+    "keyword",
+    "learned",
+    "full"
+  ],
+  "eval_policies": [
+    "recent",
+    "keyword",
+    "salient",
+    "learned",
+    "oracle",
+    "full"
+  ]
+}

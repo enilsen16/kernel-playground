@@ -69,4 +69,5 @@ The follow-up design was informed by the direct test result. In a [separate pair
 
 [Run the Qwen3-1.7B slot-memory fine-tuning experiment](slots/README.md) on Apple silicon.
 With a learned online selector, canonicalized slots and a 160-update LoRA adapter,
-the slot policies reached 64/64 validation recall; full context reached 62/64.
+the slot policies reached 64/64 validation recall. A follow-up full-context run
+trained on 2,304-token examples and reached 64/64 as well.

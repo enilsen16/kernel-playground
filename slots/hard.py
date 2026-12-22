@@ -90,7 +90,7 @@ def features(text, dim=DIM):
 
 
 def build(data_dir, model, seed=20261223, train_logs=48, valid_logs=8,
-          facts=4, budget=128):
+          facts=4, budget=128, include_full=False):
     import numpy as np
     data_dir = Path(data_dir)
     if data_dir.exists():
@@ -117,9 +117,10 @@ def build(data_dir, model, seed=20261223, train_logs=48, valid_logs=8,
             split.append(log["split"])
     np.savez(data_dir / "selector-data.npz", X=np.stack(X),
              y=np.array(y, dtype=np.float32), split=np.array(split))
+    train_policies = TRAIN_POLICIES + (("full",) if include_full else ())
     meta = dict(seed=seed, train_logs=train_logs, valid_logs=valid_logs,
                 facts=facts, budget=budget, lengths=LENGTHS,
-                train_policies=TRAIN_POLICIES, eval_policies=EVAL_POLICIES)
+                train_policies=train_policies, eval_policies=EVAL_POLICIES)
     (data_dir / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(json.dumps(meta))
 
@@ -371,10 +372,14 @@ def report(out):
     print(json.dumps(result, indent=2))
 
 
-def train(data_dir, model, out, iters=160, batch_size=4, max_seq_length=256):
+def train(data_dir, model, out, iters=160, batch_size=4, max_seq_length=256,
+          learning_rate=0.00003, num_layers=12, seed=42,
+          resume_adapter_file=None):
     from . import run
     run.train(data_dir, model, out, iters=iters, batch_size=batch_size,
-              max_seq_length=max_seq_length)
+              max_seq_length=max_seq_length, learning_rate=learning_rate,
+              num_layers=num_layers, seed=seed,
+              resume_adapter_file=resume_adapter_file)
 
 
 def main(argv=None):
@@ -387,6 +392,7 @@ def main(argv=None):
     b.add_argument("--valid-logs", type=int, default=8)
     b.add_argument("--facts", type=int, default=4)
     b.add_argument("--budget", type=int, default=128)
+    b.add_argument("--include-full", action="store_true")
     s = sub.add_parser("selector")
     s.add_argument("data_dir", type=Path, metavar="DATA")
     s.add_argument("out", type=Path)
@@ -401,6 +407,12 @@ def main(argv=None):
     t.add_argument("model", type=Path)
     t.add_argument("out", type=Path)
     t.add_argument("--iters", type=int, default=160)
+    t.add_argument("--batch-size", type=int, default=4)
+    t.add_argument("--max-seq-length", type=int, default=256)
+    t.add_argument("--learning-rate", type=float, default=0.00003)
+    t.add_argument("--num-layers", type=int, default=12)
+    t.add_argument("--seed", type=int, default=42)
+    t.add_argument("--resume-adapter-file", type=Path)
     e = sub.add_parser("eval")
     e.add_argument("data_dir", type=Path, metavar="DATA")
     e.add_argument("model", type=Path)
