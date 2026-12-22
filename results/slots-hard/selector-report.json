@@ -1,0 +1,20 @@
+{
+  "iterations": 250,
+  "learning_rate": 0.05,
+  "train": {
+    "lines": 3021,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true_positive": 192,
+    "false_positive": 0,
+    "false_negative": 0
+  },
+  "validation": {
+    "lines": 460,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true_positive": 32,
+    "false_positive": 0,
+    "false_negative": 0
+  }
+}

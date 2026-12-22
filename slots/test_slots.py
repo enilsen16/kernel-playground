@@ -1,6 +1,7 @@
+import importlib.util
 import unittest
 
-from . import data, select
+from . import data, hard, select
 
 
 class Slots(unittest.TestCase):
@@ -38,6 +39,18 @@ class Slots(unittest.TestCase):
         self.assertEqual(select.select(self.text, "q", "full", 10, self.count), self.text)
         with self.assertRaises(ValueError):
             select.select(self.text, "q", "missing", 10, self.count)
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "requires numpy")
+    def test_hard_log_and_features(self):
+        log = hard.make_log(11, 80, self.count, fact_count=3)
+        self.assertEqual(len(log["facts"]), 3)
+        self.assertEqual(len(log["questions"]), 6)
+        self.assertEqual(len(log["fact_positions"]), 3)
+        for position in log["fact_positions"]:
+            self.assertIn("reference", log["text"].splitlines()[position].lower())
+        vector = hard.features("The access reference for Kestrel Ridge is Scarlet Horse.")
+        self.assertEqual(vector.shape, (hard.DIM,))
+        self.assertAlmostEqual(float((vector * vector).sum()), 1.0, places=5)
 
     def test_log_has_questions_and_facts(self):
         log = data.make_log(7, 80, self.count, fact_count=3)

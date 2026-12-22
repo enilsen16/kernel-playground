@@ -67,3 +67,59 @@ recover facts that never reached the slots.
 See the [report](../results/slots/report.json), [base
 outputs](../results/slots/eval-base.jsonl), [fine-tuned
 outputs](../results/slots/eval-ft.jsonl) and [dataset metadata](../results/slots/meta.json).
+
+## Harder word-reference benchmark and learned selector
+
+The first benchmark made the fact lines easy to spot with 5-digit codes and the
+word "code". The harder variant uses two-word references (for example "Red
+Canyon") and four fact templates without those surface cues. The regex salience
+policy therefore falls back to recent lines, while the question is still available
+to the query-time keyword policy.
+
+The learned selector is a small MLX logistic regression over hashed unigram and
+bigram features (512 dimensions). It scores each log line independently of the
+question, so it can run online as a slot writer, and keeps lines scoring above
+0.5 before filling remaining budget with recent lines. On 460 validation lines it
+found all 32 planted fact lines with zero false positives.
+
+```sh
+"$py" -m slots.hard build runs/slots-hard/data --model runs/qwen/model
+"$py" -m slots.hard selector runs/slots-hard/data runs/slots-hard/selector.safetensors
+"$py" -m slots.hard chat runs/slots-hard/data runs/slots-hard/selector.safetensors \
+  --model runs/qwen/model
+"$py" -m slots.hard train runs/slots-hard/data runs/qwen/model runs/slots-hard/train \
+  --iters 160
+"$py" -m slots.hard eval runs/slots-hard/data runs/qwen/model runs/slots-hard/train \
+  --label base --selector runs/slots-hard/selector.safetensors
+"$py" -m slots.hard eval runs/slots-hard/data runs/qwen/model runs/slots-hard/train \
+  --label ft --adapter runs/slots-hard/train/checkpoints \
+  --selector runs/slots-hard/selector.safetensors
+"$py" -m slots.hard report runs/slots-hard/train
+```
+
+Validation has 64 questions across eight logs at 512, 1,024 and 2,048 tokens.
+The LoRA run used 160 updates, batch size 4, max sequence length 256, learning
+rate 0.00003 and 3.84 GB peak MLX memory.
+
+| Policy | Gold in slots | Base slot score | FT slot score | Base recall | FT recall |
+|---|---:|---:|---:|---:|---:|
+| recent | 2/64 | 81.2% | **100%** | 3.1% | 3.1% |
+| keyword (query-time) | 64/64 | 79.7% | **95.3%** | 79.7% | **95.3%** |
+| salient regex | 2/64 | 81.2% | **100%** | 3.1% | 3.1% |
+| learned online selector | 64/64 | 67.2% | **95.3%** | 67.2% | **95.3%** |
+| oracle | 64/64 | 79.7% | **95.3%** | 79.7% | **95.3%** |
+| full context | 64/64 | 51.6% | **98.4%** | 51.6% | **98.4%** |
+
+The learned selector matched the query-time keyword and oracle policies for
+putting the gold reference in the slots, without looking at the question. The
+fine-tune raised learned recall from 67.2% to 95.3% and full-context recall from
+51.6% to 98.4%. The three remaining learned errors were cross-fact confusions:
+the correct reference was present, but the model returned another selected
+reference (for example, "Red Canyon" answered with "Vivid Yard"). Recent and
+regex-salient still lose 62 of 64 early facts, so slot selection remains the
+dominant bottleneck.
+
+See the [hard report](../results/slots-hard/report.json), [selector
+report](../results/slots-hard/selector-report.json), [base
+outputs](../results/slots-hard/eval-base.jsonl) and [fine-tuned
+outputs](../results/slots-hard/eval-ft.jsonl).
