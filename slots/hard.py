@@ -280,7 +280,8 @@ def extract_answer(text):
     return match.group(0) if match else text[:40]
 
 
-def evaluate(data_dir, model, out, label, adapter=None, selector=None):
+def evaluate(data_dir, model, out, label, adapter=None, selector=None,
+             cache_full=False):
     from mlx_lm import load
     from mlx_lm.generate import batch_generate
 
@@ -309,11 +310,25 @@ def evaluate(data_dir, model, out, label, adapter=None, selector=None):
                                               enable_thinking=False)
                 prompts.append(ids)
                 items.append((log["seed"], question, slots))
-        texts = []
-        for start in range(0, len(prompts), 8):
-            response = batch_generate(lm, tok, prompts[start:start + 8],
-                                      max_tokens=12, verbose=False)
-            texts.extend(response.texts)
+        if policy == "full" and cache_full:
+            from .fast import cached_full_context_answers
+            texts = []
+            cursor = 0
+            while cursor < len(items):
+                end = cursor + 1
+                while end < len(items) and items[end][2] == items[cursor][2]:
+                    end += 1
+                questions = [item[1]["question"] for item in items[cursor:end]]
+                texts.extend(cached_full_context_answers(
+                    lm, tok, items[cursor][2], questions
+                ))
+                cursor = end
+        else:
+            texts = []
+            for start in range(0, len(prompts), 8):
+                response = batch_generate(lm, tok, prompts[start:start + 8],
+                                          max_tokens=12, verbose=False)
+                texts.extend(response.texts)
         for (seed, question, slots), text in zip(items, texts):
             present = question["gold"].lower() in slots.lower()
             answer = extract_answer(text)
@@ -420,6 +435,7 @@ def main(argv=None):
     e.add_argument("--label", required=True)
     e.add_argument("--adapter", type=Path)
     e.add_argument("--selector", type=Path)
+    e.add_argument("--cache-full", action="store_true")
     r = sub.add_parser("report")
     r.add_argument("out", type=Path)
     args = vars(parser.parse_args(argv))

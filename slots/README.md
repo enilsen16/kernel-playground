@@ -161,3 +161,20 @@ from the long-context fine-tune rather than a change to the evaluation data.
 The saved outputs are in [the full-context report](../results/slots-hard-full/report.json),
 [base outputs](../results/slots-hard-full/eval-base.jsonl), and
 [fine-tuned outputs](../results/slots-hard-full/eval-ft.jsonl).
+
+### Faster repeated full-context inference
+
+When several questions use the same long context, `--cache-full` prefills the
+static system prompt and memory once, then clones its KV cache for each question.
+On a 2,161-token context this reduced follow-up latency from about 1.44 seconds
+to 0.37 seconds per question, close to a 4x improvement. The first question
+still pays the full prefill cost, so this helps multi-question sessions and
+streaming conversations with a stable history.
+
+```sh
+"$py" -m slots.hard eval "$full/data" runs/qwen/model "$full/train" \
+  --label ft-cached --adapter "$full/train/checkpoints" \
+  --selector "$full/selector.safetensors" --cache-full
+```
+
+The reusable implementation is in [`slots/fast.py`](fast.py).

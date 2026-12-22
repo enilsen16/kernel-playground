@@ -1,10 +1,14 @@
 import importlib.util
 import unittest
 
-from . import data, hard, select
+from . import data, fast, hard, select
 
 
 class Slots(unittest.TestCase):
+    def test_common_prefix(self):
+        self.assertEqual(fast._common_prefix([1, 2, 3], [1, 2, 4]), 2)
+        self.assertEqual(fast._common_prefix([1], [1, 2]), 1)
+
     def setUp(self):
         self.count = lambda text: len(text.split())
         self.text = "\n".join([
