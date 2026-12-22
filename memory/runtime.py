@@ -175,9 +175,9 @@ class Memory:
         return store
 
     def ask(self, question, store=None, limit=48, *, choices=None, fixed_reads=None):
-        if fixed_reads is not None and (store is None or choices is None or
+        if fixed_reads is not None and (store is None or
                                         not 0 <= fixed_reads <= self.cfg["max_reads"]):
-            raise ValueError("Fixed reads require a store, choices and a valid count")
+            raise ValueError("Fixed reads require a store and a valid count")
         cache = self.lm.make_cache()
         h = self.text(self.prompt_ids(question), cache)
         return self._decode(h, cache, store, limit, choices, fixed_reads)

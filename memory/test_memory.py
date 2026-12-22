@@ -41,6 +41,15 @@ class Store(unittest.TestCase):
         with self.assertRaises(ValueError):
             Memory.__new__(Memory).write([])
 
+    def test_fixed_reads_validation_allows_free_form_answers(self):
+        from .runtime import Memory
+        model = Memory.__new__(Memory)
+        model.cfg = {"max_reads": 4}
+        with self.assertRaises(AttributeError):
+            model.ask("question", object(), fixed_reads=1)
+        with self.assertRaises(ValueError):
+            model.ask("question", object(), fixed_reads=5)
+
     def test_tensor_metrics(self):
         from .validate import diff, mx
         a = mx.array([3., 4.])
