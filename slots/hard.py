@@ -217,15 +217,33 @@ def select_learned(text, budget, count_tokens, model):
     return select.fit_lines(picked, budget, count_tokens)
 
 
-def select_policy(log, question, policy, budget, count_tokens, selector=None):
+T4 = re.compile(r"^Reference (.+?) is assigned to (.+?)\.$")
+
+
+def canonicalize(text):
+    """Rewrite reversed fact lines into the canonical subject-first form."""
+    lines = []
+    for line in text.splitlines():
+        match = T4.match(line)
+        if match:
+            lines.append(f"The access reference for {match.group(2)} is {match.group(1)}.")
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def select_policy(log, question, policy, budget, count_tokens, selector=None,
+                  canonical=True):
     if policy == "learned":
-        return select_learned(log["text"], budget, count_tokens, selector)
-    if policy == "oracle":
-        return select.oracle(log["text"], log["facts"], budget, count_tokens)
-    if policy == "full":
-        return log["text"]
-    return select.select(log["text"], question["question"], policy, budget,
-                         count_tokens, log["facts"])
+        slots = select_learned(log["text"], budget, count_tokens, selector)
+    elif policy == "oracle":
+        slots = select.oracle(log["text"], log["facts"], budget, count_tokens)
+    elif policy == "full":
+        slots = log["text"]
+    else:
+        slots = select.select(log["text"], question["question"], policy, budget,
+                              count_tokens, log["facts"])
+    return canonicalize(slots) if canonical else slots
 
 
 def chat(data_dir, selector, model):
@@ -244,7 +262,7 @@ def chat(data_dir, selector, model):
             for question in log["questions"]:
                 for policy in meta["train_policies"]:
                     slots = select_policy(log, question, policy, meta["budget"],
-                                          count_tokens, selector)
+                                          count_tokens, selector, canonical=False)
                     answer = question["gold"] if question["gold"] in slots else "unknown"
                     rows.append(chat_row(slots, question["question"], answer))
         with (data_dir / "chat" / f"{name}.jsonl").open("w") as f:

@@ -40,6 +40,13 @@ class Slots(unittest.TestCase):
         with self.assertRaises(ValueError):
             select.select(self.text, "q", "missing", 10, self.count)
 
+    def test_canonicalize_reversed_fact(self):
+        self.assertEqual(
+            hard.canonicalize("Reference Red Canyon is assigned to Vivid Yard."),
+            "The access reference for Vivid Yard is Red Canyon.",
+        )
+        self.assertEqual(hard.canonicalize("Keep this line."), "Keep this line.")
+
     @unittest.skipUnless(importlib.util.find_spec("numpy"), "requires numpy")
     def test_hard_log_and_features(self):
         log = hard.make_log(11, 80, self.count, fact_count=3)

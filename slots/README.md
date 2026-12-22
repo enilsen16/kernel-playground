@@ -82,19 +82,28 @@ question, so it can run online as a slot writer, and keeps lines scoring above
 0.5 before filling remaining budget with recent lines. On 460 validation lines it
 found all 32 planted fact lines with zero false positives.
 
+The reversed template ("Reference X is assigned to Y.") caused the remaining
+cross-fact confusions. A deterministic slot writer normalization rewrites that
+template into the subject-first form ("The access reference for Y is X.") before
+the reader sees the slots. Training keeps the raw template mix; evaluation applies
+the normalization to every policy, including full context.
+
 ```sh
-"$py" -m slots.hard build runs/slots-hard/data --model runs/qwen/model
-"$py" -m slots.hard selector runs/slots-hard/data runs/slots-hard/selector.safetensors
-"$py" -m slots.hard chat runs/slots-hard/data runs/slots-hard/selector.safetensors \
-  --model runs/qwen/model
-"$py" -m slots.hard train runs/slots-hard/data runs/qwen/model runs/slots-hard/train \
-  --iters 160
-"$py" -m slots.hard eval runs/slots-hard/data runs/qwen/model runs/slots-hard/train \
-  --label base --selector runs/slots-hard/selector.safetensors
-"$py" -m slots.hard eval runs/slots-hard/data runs/qwen/model runs/slots-hard/train \
-  --label ft --adapter runs/slots-hard/train/checkpoints \
-  --selector runs/slots-hard/selector.safetensors
-"$py" -m slots.hard report runs/slots-hard/train
+"$py" -m slots.hard build runs/slots-hard-final/data --model runs/qwen/model
+"$py" -m slots.hard selector runs/slots-hard-final/data \
+  runs/slots-hard-final/selector.safetensors
+"$py" -m slots.hard chat runs/slots-hard-final/data \
+  runs/slots-hard-final/selector.safetensors --model runs/qwen/model
+"$py" -m slots.hard train runs/slots-hard-final/data runs/qwen/model \
+  runs/slots-hard-final/train --iters 160
+"$py" -m slots.hard eval runs/slots-hard-final/data runs/qwen/model \
+  runs/slots-hard-final/train --label base \
+  --selector runs/slots-hard-final/selector.safetensors
+"$py" -m slots.hard eval runs/slots-hard-final/data runs/qwen/model \
+  runs/slots-hard-final/train --label ft \
+  --adapter runs/slots-hard-final/train/checkpoints \
+  --selector runs/slots-hard-final/selector.safetensors
+"$py" -m slots.hard report runs/slots-hard-final/train
 ```
 
 Validation has 64 questions across eight logs at 512, 1,024 and 2,048 tokens.
@@ -103,23 +112,22 @@ rate 0.00003 and 3.84 GB peak MLX memory.
 
 | Policy | Gold in slots | Base slot score | FT slot score | Base recall | FT recall |
 |---|---:|---:|---:|---:|---:|
-| recent | 2/64 | 81.2% | **100%** | 3.1% | 3.1% |
-| keyword (query-time) | 64/64 | 79.7% | **95.3%** | 79.7% | **95.3%** |
-| salient regex | 2/64 | 81.2% | **100%** | 3.1% | 3.1% |
-| learned online selector | 64/64 | 67.2% | **95.3%** | 67.2% | **95.3%** |
-| oracle | 64/64 | 79.7% | **95.3%** | 79.7% | **95.3%** |
-| full context | 64/64 | 51.6% | **98.4%** | 51.6% | **98.4%** |
+| recent | 2/64 | 79.7% | **100%** | 3.1% | 3.1% |
+| keyword (query-time) | 64/64 | 81.2% | **100%** | 81.2% | **100%** |
+| salient regex | 2/64 | 79.7% | **100%** | 3.1% | 3.1% |
+| learned online selector | 64/64 | 75.0% | **100%** | 75.0% | **100%** |
+| oracle | 64/64 | 81.2% | **100%** | 81.2% | **100%** |
+| full context | 64/64 | 54.7% | **96.9%** | 54.7% | **96.9%** |
 
-The learned selector matched the query-time keyword and oracle policies for
-putting the gold reference in the slots, without looking at the question. The
-fine-tune raised learned recall from 67.2% to 95.3% and full-context recall from
-51.6% to 98.4%. The three remaining learned errors were cross-fact confusions:
-the correct reference was present, but the model returned another selected
-reference (for example, "Red Canyon" answered with "Vivid Yard"). Recent and
-regex-salient still lose 62 of 64 early facts, so slot selection remains the
-dominant bottleneck.
+The learned selector matched query-time keyword and oracle for putting the gold
+reference in the slots, without looking at the question. With slot canonicalization
+and the fine-tune, learned recall reached **64/64 (100%)**, up from 61/64 before
+the fix. Keyword and oracle also reached 100%. Full-context recall is 62/64; its
+two errors are on prompts far longer than the 256-token training limit, not slot
+selection errors. Recent and regex-salient still lose 62 of 64 early facts, so
+slot selection remains the dominant bottleneck for those policies.
 
-See the [hard report](../results/slots-hard/report.json), [selector
-report](../results/slots-hard/selector-report.json), [base
-outputs](../results/slots-hard/eval-base.jsonl) and [fine-tuned
-outputs](../results/slots-hard/eval-ft.jsonl).
+See the [hard report](../results/slots-hard-final/report.json), [selector
+report](../results/slots-hard-final/selector-report.json), [base
+outputs](../results/slots-hard-final/eval-base.jsonl) and [fine-tuned
+outputs](../results/slots-hard-final/eval-ft.jsonl).

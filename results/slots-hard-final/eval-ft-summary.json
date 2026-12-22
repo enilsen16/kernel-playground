@@ -1,0 +1,62 @@
+{
+  "recent": {
+    "n": 64,
+    "present": 2,
+    "present_rate": 0.031,
+    "slot_score": 1.0,
+    "recall": 0.031,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "keyword": {
+    "n": 64,
+    "present": 64,
+    "present_rate": 1.0,
+    "slot_score": 1.0,
+    "recall": 1.0,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "salient": {
+    "n": 64,
+    "present": 2,
+    "present_rate": 0.031,
+    "slot_score": 1.0,
+    "recall": 0.031,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "learned": {
+    "n": 64,
+    "present": 64,
+    "present_rate": 1.0,
+    "slot_score": 1.0,
+    "recall": 1.0,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "oracle": {
+    "n": 64,
+    "present": 64,
+    "present_rate": 1.0,
+    "slot_score": 1.0,
+    "recall": 1.0,
+    "recall_when_present": 1.0,
+    "exact_slot_score": 1.0,
+    "paraphrase_slot_score": 1.0
+  },
+  "full": {
+    "n": 64,
+    "present": 64,
+    "present_rate": 1.0,
+    "slot_score": 0.969,
+    "recall": 0.969,
+    "recall_when_present": 0.969,
+    "exact_slot_score": 0.938,
+    "paraphrase_slot_score": 1.0
+  }
+}
