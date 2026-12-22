@@ -1,0 +1,92 @@
+{
+  "recent@4096": {
+    "policy": "recent",
+    "length": 4096,
+    "n": 20,
+    "present": 0,
+    "recall": 0.2,
+    "slot_score": 0.9,
+    "unknown_accuracy": 1.0
+  },
+  "recent@8192": {
+    "policy": "recent",
+    "length": 8192,
+    "n": 20,
+    "present": 0,
+    "recall": 0.15,
+    "slot_score": 0.65,
+    "unknown_accuracy": 0.75
+  },
+  "keyword@4096": {
+    "policy": "keyword",
+    "length": 4096,
+    "n": 20,
+    "present": 16,
+    "recall": 0.65,
+    "slot_score": 0.65,
+    "unknown_accuracy": 0.25
+  },
+  "keyword@8192": {
+    "policy": "keyword",
+    "length": 8192,
+    "n": 20,
+    "present": 16,
+    "recall": 0.7,
+    "slot_score": 0.7,
+    "unknown_accuracy": 0.25
+  },
+  "learned@4096": {
+    "policy": "learned",
+    "length": 4096,
+    "n": 20,
+    "present": 14,
+    "recall": 0.65,
+    "slot_score": 0.75,
+    "unknown_accuracy": 0.75
+  },
+  "learned@8192": {
+    "policy": "learned",
+    "length": 8192,
+    "n": 20,
+    "present": 16,
+    "recall": 0.9,
+    "slot_score": 0.9,
+    "unknown_accuracy": 0.5
+  },
+  "oracle@4096": {
+    "policy": "oracle",
+    "length": 4096,
+    "n": 20,
+    "present": 16,
+    "recall": 0.75,
+    "slot_score": 0.75,
+    "unknown_accuracy": 0.75
+  },
+  "oracle@8192": {
+    "policy": "oracle",
+    "length": 8192,
+    "n": 20,
+    "present": 16,
+    "recall": 0.8,
+    "slot_score": 0.8,
+    "unknown_accuracy": 0.75
+  },
+  "full@4096": {
+    "policy": "full",
+    "length": 4096,
+    "n": 20,
+    "present": 16,
+    "recall": 0.2,
+    "slot_score": 0.2,
+    "unknown_accuracy": 1.0
+  },
+  "full@8192": {
+    "policy": "full",
+    "length": 8192,
+    "n": 20,
+    "present": 16,
+    "recall": 0.3,
+    "slot_score": 0.3,
+    "unknown_accuracy": 1.0
+  }
+}

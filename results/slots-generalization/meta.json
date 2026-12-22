@@ -1,0 +1,28 @@
+{
+  "seed": 20261301,
+  "train_logs": 16,
+  "valid_logs": 4,
+  "facts": 4,
+  "budget": 128,
+  "lengths": [
+    4096,
+    8192
+  ],
+  "train_templates": [
+    "The vault label for {name} is {code}.",
+    "{name} maps to token {code}.",
+    "Store {name} under identifier {code}."
+  ],
+  "validation_templates": [
+    "For {name}, retrieve token {code}.",
+    "Token {code} is registered to {name}.",
+    "Use {code} when addressing {name}."
+  ],
+  "eval_policies": [
+    "recent",
+    "keyword",
+    "learned",
+    "oracle",
+    "full"
+  ]
+}

@@ -199,3 +199,37 @@ The benchmark can be rerun with:
 ```
 
 See the [saved measurements](../results/slots-hard-full/inference-speed.json).
+
+## Held-out generalization benchmark
+
+The in-distribution benchmark is saturated, so this transfer check uses unseen
+fact templates, unseen question wording, 4,096- and 8,192-token logs, and two
+questions whose facts are absent. Evaluation does not apply canonicalization.
+The existing full-context adapter is evaluated without additional reader
+fine-tuning. The learned selector is fit only on the new benchmark's training
+logs.
+
+```sh
+"$py" -m slots.generalization build runs/slots-generalization/data \
+  --model runs/qwen/model --train-logs 16 --valid-logs 4 --facts 4 --budget 128
+"$py" -m slots.generalization selector runs/slots-generalization/data \
+  runs/slots-generalization/selector.safetensors
+"$py" -m slots.generalization eval runs/slots-generalization/data \
+  runs/qwen/model runs/slots-generalization/eval --label ft \
+  --adapter runs/slots-hard-full/train/checkpoints \
+  --selector runs/slots-generalization/selector.safetensors
+```
+
+Each length has 20 validation questions. The existing adapter transfers well to
+full context, while the selector and abstention behavior still need work.
+
+| Policy | 4,096-token recall | 8,192-token recall |
+|---|---:|---:|
+| full context | **95%** | **100%** |
+| learned slots | 75% | 85% |
+| keyword slots | 80% | 95% |
+| oracle slots | 75% | 85% |
+
+The new selector found 13 of 16 held-out fact lines before slot filling. Results
+are in [the held-out report](../results/slots-generalization/eval-ft-summary.json),
+with raw outputs in [eval-ft.jsonl](../results/slots-generalization/eval-ft.jsonl).

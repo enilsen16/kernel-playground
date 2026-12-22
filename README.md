@@ -71,3 +71,4 @@ The follow-up design was informed by the direct test result. In a [separate pair
 With a learned online selector, canonicalized slots and a 160-update LoRA adapter,
 the slot policies reached 64/64 validation recall. A follow-up full-context run
 trained on 2,304-token examples and reached 64/64 as well.
+The held-out 4K/8K transfer check reached 19/20 and 20/20 full-context recall.
