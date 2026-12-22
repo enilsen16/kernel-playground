@@ -178,3 +178,24 @@ streaming conversations with a stable history.
 ```
 
 The reusable implementation is in [`slots/fast.py`](fast.py).
+
+The measured M1 Max results use eight questions per context and the fine-tuned
+adapter. Times include prompt processing and answer generation.
+
+| Log length | Prompt tokens | Uncached per question | Cached follow-up | Follow-up speedup | Eight-question session speedup |
+|---:|---:|---:|---:|---:|---:|
+| 512 | 623 | 0.52 s | 0.19 s | 2.8x | 2.2x |
+| 1,024 | 1,138 | 0.82 s | 0.20 s | 4.2x | 2.9x |
+| 2,048 | 2,161 | 1.49 s | 0.20 s | 7.5x | 4.1x |
+
+The benchmark can be rerun with:
+
+```sh
+"$py" -m slots.benchmark_speed \
+  --data runs/slots-hard-full/data/logs.json \
+  --model runs/qwen/model \
+  --adapter runs/slots-hard-full/train/checkpoints \
+  --out results/slots-hard-full/inference-speed.json
+```
+
+See the [saved measurements](../results/slots-hard-full/inference-speed.json).

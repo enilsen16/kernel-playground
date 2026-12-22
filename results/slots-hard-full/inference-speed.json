@@ -1,0 +1,47 @@
+[
+  {
+    "log_length": 512,
+    "prompt_tokens": 623,
+    "cache_prefix_tokens": 604,
+    "questions": 8,
+    "uncached_avg_s": 0.5170046977727907,
+    "uncached_total_s": 4.136037582182325,
+    "cached_prefill_s": 0.37001520895864815,
+    "cached_followup_avg_s": 0.18501671888225246,
+    "cached_followup_total_s": 1.4801337510580197,
+    "cached_total_s": 1.8501489600166678,
+    "speedup_followup": 2.7943674544451333,
+    "speedup_session": 2.2355159890180216,
+    "answers_ok": 8
+  },
+  {
+    "log_length": 1024,
+    "prompt_tokens": 1138,
+    "cache_prefix_tokens": 1120,
+    "questions": 8,
+    "uncached_avg_s": 0.8169949376460863,
+    "uncached_total_s": 6.535959501168691,
+    "cached_prefill_s": 0.6487582919653505,
+    "cached_followup_avg_s": 0.19685832288814709,
+    "cached_followup_total_s": 1.5748665831051767,
+    "cached_total_s": 2.223624875070527,
+    "speedup_followup": 4.150167113382829,
+    "speedup_session": 2.939326490922345,
+    "answers_ok": 8
+  },
+  {
+    "log_length": 2048,
+    "prompt_tokens": 2161,
+    "cache_prefix_tokens": 2143,
+    "questions": 8,
+    "uncached_avg_s": 1.4895535990071949,
+    "uncached_total_s": 11.916428792057559,
+    "cached_prefill_s": 1.2834500420140103,
+    "cached_followup_avg_s": 0.1989621770044323,
+    "cached_followup_total_s": 1.5916974160354584,
+    "cached_total_s": 2.8751474580494687,
+    "speedup_followup": 7.48661691098209,
+    "speedup_session": 4.144632220060739,
+    "answers_ok": 8
+  }
+]
