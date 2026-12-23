@@ -1,7 +1,10 @@
 #include <arm_neon.h>
 #include <stdint.h>
 
-enum { N = 1024, NN = N*N };
+#ifndef N
+#define N 1024
+#endif
+enum { NN = N*N };
 static float a[NN], b[NN], ref[NN];
 static _Alignas(128) float left[NN], right[NN];
 

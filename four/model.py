@@ -9,7 +9,7 @@ from coremltools.converters.mil import Builder as mb
 out = Path(sys.argv[1])
 depth = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 batch = int(sys.argv[3]) if len(sys.argv) > 3 else 1
-n = 1024
+n = int(sys.argv[4]) if len(sys.argv) > 4 else 1024
 rng = np.random.default_rng(103)
 a, b = rng.choice([-1, 1], (2, n, n)).astype(np.float32)
 # Integer sums in [-1024,1024] are exact even in binary16.
