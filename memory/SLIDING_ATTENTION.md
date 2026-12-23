@@ -29,3 +29,11 @@ all output features. This preserves the fused memory behavior and gradient
 checks. The first threadgroup schedule is currently slower than the earlier
 version because softmax reduction and barriers dominate, so it is an
 optimization experiment rather than a measured speedup.
+
+The softmax reduction now uses separate shared-memory slots for each
+simdgroup's maximum and denominator, followed by synchronized cross-group
+reductions. The corrected kernel matches the reference with maximum forward
+error 3e-7 and gradient error 1.2e-6. On a warmed 1,024-token, dimension-64,
+window-128 run, fused forward took about 1.0 ms versus 4.0 ms for the MLX
+banded reference and 22.9 ms for dense attention. Compilation is excluded from
+that comparison.

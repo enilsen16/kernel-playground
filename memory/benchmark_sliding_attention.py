@@ -22,14 +22,27 @@ def fused_sliding_attention(q, k, v, scale, window):
         if (row >= {length}u) return;
         uint first = row + 1 > {window}u ? row + 1 - {window}u : 0u;
         threadgroup float shared_scores[{window}];
-        threadgroup float shared_stats[2];
+        threadgroup float shared_stats[8];
         for (uint key = first + tid; key <= row; key += {dim}u) {{ float score=0.0f; for(uint d=0;d<{dim}u;++d) score += q[row*{dim}u+d]*k[key*{dim}u+d]; shared_scores[key-first]=score*{scale}f; }}
         threadgroup_barrier(mem_flags::mem_threadgroup);
-        if (tid == 0) {{ float max_score=-INFINITY; for(uint key=first;key<=row;++key) max_score=max(max_score,shared_scores[key-first]); float denom=0.0f; for(uint key=first;key<=row;++key) denom+=metal::exp(shared_scores[key-first]-max_score); shared_stats[0]=max_score; shared_stats[1]=denom; }}
+        uint simd = tid / 32u;
+        float local_max = -INFINITY;
+        for (uint key=first+tid; key<=row; key+={dim}u) local_max=max(local_max,shared_scores[key-first]);
+        local_max = simd_max(local_max);
+        if ((tid % 32u) == 0u) shared_stats[simd] = local_max;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tid == 0u) {{ float m=-INFINITY; uint groups=({dim}u+31u)/32u; for(uint g=0;g<groups;++g)m=max(m,shared_stats[g]); shared_stats[2]=m; }}
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        float local_sum=0.0f;
+        for (uint key=first+tid; key<=row; key+={dim}u) local_sum+=metal::exp(shared_scores[key-first]-shared_stats[2]);
+        local_sum = simd_sum(local_sum);
+        if ((tid % 32u) == 0u) shared_stats[4+simd] = local_sum;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tid == 0u) {{ float s=0.0f; uint groups=({dim}u+31u)/32u; for(uint g=0;g<groups;++g)s+=shared_stats[4+g]; shared_stats[6]=s; }}
         threadgroup_barrier(mem_flags::mem_threadgroup);
         float value = 0.0f;
         for (uint key = first; key <= row; ++key) {{
-            value += metal::exp(shared_scores[key-first]-shared_stats[0]) / shared_stats[1] * v[key*{dim}u+col];
+            value += metal::exp(shared_scores[key-first]-shared_stats[2]) / shared_stats[6] * v[key*{dim}u+col];
         }}
         out[row*{dim}u+col] = value;
     """
