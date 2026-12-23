@@ -41,8 +41,7 @@ that comparison.
 The dQ backward kernel now shares each query row's score vector and softmax
 statistics across its output lanes. On a 1,024-token case, fused backward
 timing fell from roughly 0.54 s to 0.48 s in the reference harness, while the
-maximum gradient error remained 1.2e-6. dK still recomputes scores per output
-element and remains the next backward bottleneck.
+maximum gradient error remained 1.2e-6.
 
 The dV path now uses the validated key-tile schedule. Each 32-row key tile
 walks every query tile, computes its 32x32 score block with simdgroup matrix
@@ -57,3 +56,10 @@ For dimension 128, the score path streams the head dimension in 8-wide slices.
 Keeping complete float Q and K tiles in threadgroup memory exceeded the M1's
 32 KB limit, while the streamed layout stays within the limit and preserves
 gradient accuracy.
+
+The dK path now uses the same key-tile ownership and denominator reuse. Each
+query row also computes its `sum(P * dP)` correction once in shared memory.
+The integrated backward check remains below `1.2e-6` gradient error for the
+tested dimension-128 case. A warm length-256, dimension-64, window-64 run took
+about `6.7 ms`, compared with `20.5 ms` for the previous scalar dK/dV path.
+Compilation is excluded from that comparison.

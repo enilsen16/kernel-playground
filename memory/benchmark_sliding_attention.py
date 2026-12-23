@@ -76,10 +76,38 @@ def _metal_gradients(q, k, v, do, scale, window):
         float value=0.0f;for(uint j=first;j<=row;++j){{float p=metal::exp(scores[j-first]-stats[0])/stats[1];float dp=0.0f;for(uint z=0;z<{dim}u;++z)dp+=grad[row*{dim}u+z]*v[j*{dim}u+z];value+=p*(dp-mean)*k[j*{dim}u+col];}} out[row*{dim}u+col]=value*{scale}f;
     """
     dk_source = f"""
-        uint index=thread_position_in_grid.x; uint row=index/{dim}; uint col=index%{dim}; if(row>={length}u)return;
-        uint last=min({length}u-1,row+{window}-1); float value=0.0f;
-        for(uint i=row;i<=last;++i){{ uint first=i+1>{window}u?i+1-{window}u:0u; float denom=0.0f; for(uint j=first;j<=i;++j){{float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[j*{dim}u+z];denom+=metal::exp(s*{scale}f);}} float mean=0.0f; for(uint j=first;j<=i;++j){{float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[j*{dim}u+z];float p=metal::exp(s*{scale}f)/denom;float dp=0.0f;for(uint z=0;z<{dim}u;++z)dp+=do[i*{dim}u+z]*v[j*{dim}u+z];mean+=p*dp;}} float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[row*{dim}u+z];float p=metal::exp(s*{scale}f)/denom;float dp=0.0f;for(uint z=0;z<{dim}u;++z)dp+=do[i*{dim}u+z]*v[row*{dim}u+z];value+=p*(dp-mean)*q[i*{dim}u+col];}}
-        out[index]=value*{scale}f;
+        #include <metal_simdgroup_matrix>
+        uint tid=thread_position_in_threadgroup.x;
+        uint tile_id=thread_position_in_grid.x/256u;
+        uint lane=tid%8u; uint key_off=tid/8u; uint key=tile_id*32u+key_off;
+        if(key>={length}u)return;
+        threadgroup float qt[32u*8u]; threadgroup float kt[8u*32u];
+        threadgroup float st[32u*32u]; threadgroup float denom[32u];
+        threadgroup float row_mean[32u];
+        for(uint qb=0u;qb<{length}u;qb+=32u){{
+            simdgroup_matrix<float,8,8> a[4][4];
+            if(tid<32u)for(uint i=0u;i<4u;++i)for(uint j=0u;j<4u;++j)a[i][j]=simdgroup_matrix<float,8,8>(0.0f);
+            for(uint kk=0u;kk<{dim}u;kk+=8u){{
+                for(uint x=tid;x<32u*8u;x+=256u){{uint r=x/8u;uint d=x%8u;uint gr=qb+r;qt[x]=gr<{length}u?q[gr*{dim}u+kk+d]:0.0f;}}
+                for(uint x=tid;x<8u*32u;x+=256u){{uint d=x/32u;uint r=x%32u;uint gr=tile_id*32u+r;kt[x]=gr<{length}u?k[gr*{dim}u+kk+d]:0.0f;}}
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+                if(tid<32u){{simdgroup_matrix<float,8,8> kf[4];simdgroup_matrix<float,8,8> qf[4];for(uint j=0u;j<4u;++j)simdgroup_load(kf[j],&kt[j*8u],32u,false);for(uint i=0u;i<4u;++i)simdgroup_load(qf[i],&qt[i*8u*8u],8u);for(uint i=0u;i<4u;++i)for(uint j=0u;j<4u;++j)simdgroup_multiply_accumulate(a[i][j],qf[i],kf[j],a[i][j]);}}
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+            }}
+            if(tid<32u)for(uint i=0u;i<4u;++i)for(uint j=0u;j<4u;++j)simdgroup_store(a[i][j],&st[i*8u*32u+j*8u],32u);
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            if(tid<32u){{
+                uint i=qb+tid; float dsum=0.0f; float mean=0.0f;
+                if(i<{length}u){{uint first=i+1u>{window}u?i+1u-{window}u:0u;
+                    for(uint j=first;j<=i;++j){{float s=0.0f;for(uint z=0u;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[j*{dim}u+z];dsum+=metal::exp(s*{scale}f);}}
+                    for(uint j=first;j<=i;++j){{float s=0.0f;for(uint z=0u;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[j*{dim}u+z];float p=metal::exp(s*{scale}f)/dsum;float dp=0.0f;for(uint z=0u;z<{dim}u;++z)dp+=grad[i*{dim}u+z]*v[j*{dim}u+z];mean+=p*dp;}}
+                }}
+                denom[tid]=dsum; row_mean[tid]=mean;
+            }}
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            for(uint col=lane;col<{dim}u;col+=8u){{float acc=0.0f;for(uint i=qb;i<min(qb+32u,{length}u);++i){{uint first=i+1u>{window}u?i+1u-{window}u:0u;if(key<first||key>i)continue;float dp=0.0f;for(uint z=0u;z<{dim}u;++z)dp+=grad[i*{dim}u+z]*v[key*{dim}u+z];float p=metal::exp(st[(i-qb)*32u+key_off]*{scale}f)/denom[i-qb];acc+=p*(dp-row_mean[i-qb])*q[i*{dim}u+col]*{scale}f;}}if(qb==0u)out[key*{dim}u+col]=acc;else out[key*{dim}u+col]+=acc;}}
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }}
     """
     # One threadgroup owns a 32-row K/V tile and walks every Q tile. The
     # simdgroup score tile replaces repeated scalar QK work, while denominators
