@@ -2,18 +2,33 @@
 import csv, json, sys
 from pathlib import Path
 
+def decode_backend(m):
+    """Fixed decode choices take priority over calibration and hysteresis."""
+    if m < 1:
+        raise ValueError("M must be positive")
+    if m == 1:
+        return "accelerate"
+    if m <= 64:
+        return "amx2"
+    return None
+
+
 def build_policy(path):
-    rows = list(csv.DictReader(Path(path).open()))
+    with Path(path).open() as source:
+        rows = list(csv.DictReader(source))
     policy = {}
     for row in rows:
         m = int(row["M"])
         vals = {"accelerate": float(row["accelerate_s"]),
                 "gpu": float(row["gpu_s"]),
                 "amx2": float(row["amx2_s"])}
-        policy[m] = min(vals, key=vals.get), vals
+        policy[m] = decode_backend(m) or min(vals, key=vals.get), vals
     return policy
 
 def choose(m, policy):
+    fixed = decode_backend(m)
+    if fixed:
+        return fixed
     if m in policy:
         return policy[m][0]
     known = sorted(policy)

@@ -2,6 +2,12 @@
 import json
 from pathlib import Path
 
+if __package__:
+    from .dispatch import decode_backend
+else:
+    from dispatch import decode_backend
+
+
 class ShapeDispatcher:
     def __init__(self, policy_path, confidence_pct=10.0):
         self.rows = json.loads(Path(policy_path).read_text())
@@ -20,6 +26,10 @@ class ShapeDispatcher:
 
     def choose(self, family, m, k, n):
         row = self._row(family, m, k, n)
+        fixed = decode_backend(m)
+        if fixed:
+            self.current = fixed
+            return fixed
         lat = row["latencies_ms"]
         best = min(lat, key=lat.get)
         if self.current is None:
@@ -29,18 +39,12 @@ class ShapeDispatcher:
             improvement = (current_latency / lat[best] - 1.0) * 100
             if improvement >= self.confidence_pct:
                 self.current = best
-        if self.current == "amx2" and self.amx_workers(m) == 1:
-            return "amx1"
         return self.current
 
     @staticmethod
     def amx_workers(m):
-        """Keep decode launches small without oversubscribing AMX."""
-        if m <= 1:
-            return 1
-        if m <= 64:
-            return 2
-        return 2
+        """Worker count when AMX is selected, zero for single-token decode."""
+        return 0 if decode_backend(m) == "accelerate" else 2
 
 if __name__ == "__main__":
     import argparse
@@ -52,5 +56,7 @@ if __name__ == "__main__":
     sequence = [("qkv", 1), ("qkv", 128), ("qkv", 512),
                 ("mlp_up", 128), ("mlp_up", 512), ("mlp_up", 128),
                 ("mlp_down", 128), ("mlp_down", 512)]
+    shapes = {"qkv": (4096, 4096), "mlp_up": (4096, 11008), "mlp_down": (11008, 4096)}
     for family, m in sequence:
-        print(family, m, d.choose(family, m, 4096, 4096 if family == "qkv" else (11008 if family == "mlp_up" else 4096)), d.amx_workers(m))
+        backend = d.choose(family, m, *shapes[family])
+        print(family, m, backend, d.amx_workers(m) if backend == "amx2" else 0)

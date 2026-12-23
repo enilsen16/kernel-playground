@@ -1,8 +1,8 @@
 # Shape-aware backend calibration
 
-The table covers QKV, MLP-up, and MLP-down projections at sequence lengths 1, 32, 128, and 512. Choices use the lowest median latency among Accelerate, GPU, and AMX with two workers.
+The table covers QKV, MLP-up, and MLP-down projections at sequence lengths 1, 32, 128, and 512. Measured winners use the lowest median latency among Accelerate, GPU, and AMX with two workers.
 
-| Family | M | Selected backend | Best latency | Margin to second |
+| Family | M | Measured winner | Best latency | Margin to second |
 |---|---:|---|---:|---:|
 | QKV | 1 | AMX2 | 1.379 ms | 34.2% |
 | QKV | 32 | AMX2 | 1.295 ms | 198.4% |
@@ -21,8 +21,8 @@ The crossover depends on projection family. A single sequence-length threshold i
 
 ## Hysteresis
 
-`four/shape_dispatch.py` now retains the current backend unless the measured candidate is at least 10% faster. This prevents backend thrashing when measurements are close. The threshold is configurable for latency-sensitive or stability-sensitive deployments.
+`four/shape_dispatch.py` above M=64 retains the current backend unless the measured candidate is at least 10% faster. This prevents backend thrashing when measurements are close. The threshold is configurable for latency-sensitive or stability-sensitive deployments.
 
-## Small-batch AMX worker policy
+## Decode policy
 
-The runtime now uses one AMX worker for M=1 and two workers for M>1 through the decode range. Four workers are never selected for the current small-batch calibration because they did not improve latency.
+The Python dispatcher forces Accelerate at M=1 and padded AMX with two requested workers at M=2–64. Both choices update the current backend regardless of the hysteresis threshold. Above 64 rows the calibrated policy resumes. The table and raw calibration files still report measured winners. Accelerate at M=1 is an explicit preference even though padded AMX measured faster on these inputs.

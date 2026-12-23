@@ -1,6 +1,6 @@
 confidence=10%
-qkv 1 -> amx2
-qkv 128 -> amx2 (retain)
+qkv 1 -> accelerate (decode override)
+qkv 128 -> amx2 (switch, >10% faster)
 qkv 512 -> gpu (switch, >10% faster)
 mlp_up 128 -> accelerate (switch, >10% faster)
 mlp_up 512 -> gpu (switch, >10% faster)
