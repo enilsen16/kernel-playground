@@ -54,6 +54,40 @@ def fused_sliding_attention(q, k, v, scale, window):
                   output_shapes=[q.shape], output_dtypes=[q.dtype])[0]
 
 
+def _metal_gradients(q, k, v, do, scale, window):
+    length, dim = q.shape[1], q.shape[2]
+    common = f"""
+        uint index = thread_position_in_grid.x;
+        uint row = index / {dim};
+        uint col = index % {dim};
+        uint first = row + 1 > {window}u ? row + 1 - {window}u : 0u;
+    """
+    dq_source = common + f"""
+        if (row >= {length}u) return;
+        float denom = 0.0f;
+        for (uint j=first; j<=row; ++j) {{ float s=0.0f; for(uint z=0;z<{dim}u;++z) s+=q[row*{dim}u+z]*k[j*{dim}u+z]; denom+=metal::exp(s*{scale}f); }}
+        float mean=0.0f;
+        for (uint j=first; j<=row; ++j) {{ float s=0.0f; for(uint z=0;z<{dim}u;++z) s+=q[row*{dim}u+z]*k[j*{dim}u+z]; float p=metal::exp(s*{scale}f)/denom; float dp=0.0f; for(uint z=0;z<{dim}u;++z) dp+=do[row*{dim}u+z]*v[j*{dim}u+z]; mean+=p*dp; }}
+        float value=0.0f;
+        for (uint j=first; j<=row; ++j) {{ float s=0.0f; for(uint z=0;z<{dim}u;++z) s+=q[row*{dim}u+z]*k[j*{dim}u+z]; float p=metal::exp(s*{scale}f)/denom; float dp=0.0f; for(uint z=0;z<{dim}u;++z) dp+=do[row*{dim}u+z]*v[j*{dim}u+z]; value += p*(dp-mean)*k[j*{dim}u+col]; }}
+        out[index]=value*{scale}f;
+    """
+    dk_source = f"""
+        uint index=thread_position_in_grid.x; uint row=index/{dim}; uint col=index%{dim}; if(row>={length}u)return;
+        uint last=min({length}u-1,row+{window}-1); float value=0.0f;
+        for(uint i=row;i<=last;++i){{ uint first=i+1>{window}u?i+1-{window}u:0u; float denom=0.0f; for(uint j=first;j<=i;++j){{float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[j*{dim}u+z];denom+=metal::exp(s*{scale}f);}} float mean=0.0f; for(uint j=first;j<=i;++j){{float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[j*{dim}u+z];float p=metal::exp(s*{scale}f)/denom;float dp=0.0f;for(uint z=0;z<{dim}u;++z)dp+=do[i*{dim}u+z]*v[j*{dim}u+z];mean+=p*dp;}} float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[row*{dim}u+z];float p=metal::exp(s*{scale}f)/denom;float dp=0.0f;for(uint z=0;z<{dim}u;++z)dp+=do[i*{dim}u+z]*v[row*{dim}u+z];value+=p*(dp-mean)*q[i*{dim}u+col];}}
+        out[index]=value*{scale}f;
+    """
+    dv_source = f"""
+        uint index=thread_position_in_grid.x; uint row=index/{dim}; uint col=index%{dim}; if(row>={length}u)return; uint last=min({length}u-1,row+{window}-1); float value=0.0f;
+        for(uint i=row;i<=last;++i){{uint first=i+1>{window}u?i+1-{window}u:0u;float denom=0.0f;for(uint j=first;j<=i;++j){{float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[j*{dim}u+z];denom+=metal::exp(s*{scale}f);}}float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[i*{dim}u+z]*k[row*{dim}u+z];value+=metal::exp(s*{scale}f)/denom*do[i*{dim}u+col];}} out[index]=value;
+    """
+    def launch(name, source):
+        kernel = mx.fast.metal_kernel(name=name, input_names=["q", "k", "v", "grad"], output_names=["out"], source=source.replace("do[", "grad["), compile_options={"math_mode": "fast"})
+        return kernel(inputs=[q.reshape(-1), k.reshape(-1), v.reshape(-1), do.reshape(-1)], grid=(length*dim,1,1), threadgroup=(256,1,1), output_shapes=[q.shape], output_dtypes=[q.dtype])[0]
+    return launch(f"sliding_dq_{length}_{dim}_{window}", dq_source), launch(f"sliding_dk_{length}_{dim}_{window}", dk_source), launch(f"sliding_dv_{length}_{dim}_{window}", dv_source)
+
+
 def dense_attention(q, k, v, scale):
     scores = (q @ k.swapaxes(-1, -2)) * scale
     return mx.softmax(scores, axis=-1) @ v
@@ -90,6 +124,17 @@ def run(length, dim, window, chunk, backward):
     if backward:
         dense_fn = mx.value_and_grad(dense_fn, argnums=(0, 1, 2))
         band_fn = mx.value_and_grad(band_fn, argnums=(0, 1, 2))
+        @mx.custom_function
+        def fused_fn(a, b, c):
+            return fused_sliding_attention(a, b, c, scale, window).sum()
+        @fused_fn.vjp
+        def fused_vjp(primals, cotangent, output):
+            a, b, c = primals
+            dq, dk, dv = _metal_gradients(a, b, c, mx.ones_like(a), scale, window)
+            return dq * cotangent, dk * cotangent, dv * cotangent
+        fused_fn_to_measure = fused_fn
+    else:
+        fused_fn_to_measure = lambda a, b, c: fused_sliding_attention(a, b, c, scale, window).sum()
 
     def measure(fn):
         mx.clear_cache()
@@ -104,7 +149,15 @@ def run(length, dim, window, chunk, backward):
     band_time, band_peak, band_result = measure(band_fn)
     mx.reset_peak_memory()
     fused_start = perf_counter()
+    fused_result = fused_fn_to_measure(q, k, v)
     fused_out = fused_sliding_attention(q, k, v, scale, window)
+    if backward:
+        fused_result = mx.value_and_grad(fused_fn_to_measure, argnums=(0, 1, 2))(q, k, v)
+        mx.eval(fused_result)
+        grad_error = max(float(mx.max(mx.abs(band_result[1][i] - fused_result[1][i])).item())
+                         for i in range(3))
+    else:
+        grad_error = None
     mx.eval(fused_out)
     fused_time = perf_counter() - fused_start
     fused_peak = mx.get_peak_memory()
@@ -126,7 +179,8 @@ def run(length, dim, window, chunk, backward):
                 fused_seconds=fused_time, fused_peak_bytes=int(fused_peak),
                 fused_memory_ratio=dense_peak / max(1, fused_peak),
                 max_forward_error=float(error),
-                max_fused_error=float(fused_error))
+                max_fused_error=float(fused_error),
+                max_gradient_error=grad_error)
 
 
 def main():

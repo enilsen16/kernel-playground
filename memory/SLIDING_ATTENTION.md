@@ -17,4 +17,8 @@ the V accumulation without allocating the score matrix. At 2,048 tokens,
 dimension 64, and a 256-token window, it used about 2.1 MB peak versus 19.9 MB
 for dense attention, a 9.5x reduction, with maximum forward error below 4e-7.
 The first kernel is slower because it recomputes each Q·K dot product for every
-output feature. A fused backward kernel is not implemented yet.
+output feature. The benchmark now also supplies a custom VJP with fused Metal
+dQ, dK, and dV kernels. At 1,024 tokens, dimension 64, and a 128-token window,
+fused forward plus backward used 3.7 MB versus 17.0 MB for dense autograd, a
+4.6x reduction. Maximum gradient error was 1.2e-6. The backward kernels
+recompute local scores instead of retaining them, trading compute for memory.
