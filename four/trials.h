@@ -4,6 +4,9 @@
 static atomic_bool running;
 static atomic_ulong done[4];
 static Meter energy, memory;
+static int sweep_cpu_workers = 4;
+static int sweep_amx_workers = 2;
+static bool contention_mode = false;
 
 static double now(void) {
     return clock_gettime_nsec_np(CLOCK_UPTIME_RAW)*1e-9;
@@ -32,7 +35,7 @@ static void *worker(void *arg) {
 }
 
 static void trial(int round, int mask, int windows) {
-    const int workers[] = {4,2,1,1};
+    const int workers[] = {sweep_cpu_workers,sweep_amx_workers,1,1};
     pthread_t threads[8];
     int count = 0;
     atomic_store(&running,true);
@@ -52,6 +55,8 @@ static void trial(int round, int mask, int windows) {
         CHECK(e[@"CPU Energy"] && e[@"GPU Energy"] && e[@"ANE0"] && m[@"DCS RD"] && m[@"DCS WR"],
               @"Required counters missing %@ %@",e.allKeys,m.allKeys);
         double end=now();
+        if (contention_mode)
+            printf("%d,%d,",sweep_cpu_workers,sweep_amx_workers);
         printf("%d,%d,%d,%.7f",round,mask,w,end-start);
         start=end;
         for (int i=0; i<4; i++) {
@@ -84,4 +89,20 @@ static void trials(BOOL quick) {
     for (int r=0; r<3; r++)
         for (int i=0; i<16; i++)
             trial(r,order[(i*(2*r+1)+5*r)%16],8);
+}
+
+static void contention_sweep(void) {
+    energy=meter(CFSTR("Energy Model"));
+    memory=meter(CFSTR("AMC Stats"));
+    puts("cpu_workers,amx_workers,round,mask,window,seconds,cpu,amx,gpu,ane,cpu_j,gpu_j,ane_j,read_B,write_B,thermal");
+    contention_mode = true;
+    int cpu[] = {0,1,2,4};
+    int amx[] = {1,2,4};
+    for (int ci=0; ci<4; ci++) for (int ai=0; ai<3; ai++) {
+        sweep_cpu_workers=cpu[ci]; sweep_amx_workers=amx[ai];
+        // AMX alone and CPU+AMX isolate contention while retaining the normal
+        // warmup and eight 250 ms measurement windows.
+        trial(ci*3+ai, 2, 8);
+        trial(ci*3+ai, 3, 8);
+    }
 }

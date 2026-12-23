@@ -3,7 +3,7 @@
 set -eu
 case "${2:-}" in
     optimized) batch=8 ;;
-    diagnose|"") batch=1 ;;
+    diagnose|sweep|"") batch=1 ;;
     *) echo "Expected optimized, diagnose or no mode" >&2; exit 1 ;;
 esac
 src=$(cd "$(dirname "$0")" && pwd)
