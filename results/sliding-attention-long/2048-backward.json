@@ -1,0 +1,18 @@
+{
+  "length": 2048,
+  "dim": 64,
+  "window": 512,
+  "chunk": 128,
+  "backward": true,
+  "dense_seconds": 0.02804179210215807,
+  "banded_seconds": 0.00931804091669619,
+  "dense_peak_bytes": 59253388,
+  "banded_peak_bytes": 42535652,
+  "memory_ratio": 1.3930287938221801,
+  "fused_seconds": 19.669444042025134,
+  "fused_peak_bytes": 7340580,
+  "fused_memory_ratio": 8.07203082045288,
+  "max_forward_error": 3.2782554626464844e-07,
+  "max_fused_error": 2.682209014892578e-07,
+  "max_gradient_error": 3.337860107421875e-06
+}

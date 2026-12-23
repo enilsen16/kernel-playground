@@ -1,0 +1,57 @@
+{
+  "length": 1024,
+  "dim": 64,
+  "window": 512,
+  "chunk": 128,
+  "backward": false,
+  "dense_seconds": 0.03082591702695936,
+  "banded_seconds": 0.004627875052392483,
+  "dense_peak_bytes": 5767816,
+  "banded_peak_bytes": 5183568,
+  "memory_ratio": 1.112711553123254,
+  "fused_seconds": 0.20438458304852247,
+  "fused_peak_bytes": 1048600,
+  "fused_memory_ratio": 5.500492084684341,
+  "max_forward_error": 2.5331974029541016e-07,
+  "max_fused_error": 3.5762786865234375e-07,
+  "max_gradient_error": null
+}
+
+{
+  "length": 2048,
+  "dim": 64,
+  "window": 512,
+  "chunk": 128,
+  "backward": false,
+  "dense_seconds": 0.025880292057991028,
+  "banded_seconds": 0.0037536669988185167,
+  "dense_peak_bytes": 19923592,
+  "banded_peak_bytes": 19923500,
+  "memory_ratio": 1.0000046176625592,
+  "fused_seconds": 0.09919395798351616,
+  "fused_peak_bytes": 2097176,
+  "fused_memory_ratio": 9.500200269314545,
+  "max_forward_error": 3.2782554626464844e-07,
+  "max_fused_error": 2.682209014892578e-07,
+  "max_gradient_error": null
+}
+
+{
+  "length": 4096,
+  "dim": 64,
+  "window": 512,
+  "chunk": 128,
+  "backward": false,
+  "dense_seconds": 0.028509499970823526,
+  "banded_seconds": 0.0059556670021265745,
+  "dense_peak_bytes": 73400968,
+  "banded_peak_bytes": 16721272,
+  "memory_ratio": 4.3896760964118045,
+  "fused_seconds": 0.09820608398877084,
+  "fused_peak_bytes": 4194328,
+  "fused_memory_ratio": 17.50005435912499,
+  "max_forward_error": 4.470348358154297e-07,
+  "max_fused_error": 2.5331974029541016e-07,
+  "max_gradient_error": null
+}
+
