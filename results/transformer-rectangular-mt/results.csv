@@ -1,0 +1,9 @@
+M,K,N,accelerate_s,gpu_s,amx1_s,amx2_s,amx4_s,error
+M,K,N,accelerate_s,gpu_s,amx1_s,amx2_s,amx4_s,error
+1024,4096,1024,0.006009,0.006535,0.010942,0.007613,0.007361,0
+M,K,N,accelerate_s,gpu_s,amx1_s,amx2_s,amx4_s,error
+4096,4096,4096,0.076430,0.028375,0.185614,0.105229,0.128858,0
+M,K,N,accelerate_s,gpu_s,amx1_s,amx2_s,amx4_s,error
+4096,11008,4096,0.203793,0.064573,0.760238,0.550124,0.497430,0
+M,K,N,accelerate_s,gpu_s,amx1_s,amx2_s,amx4_s,error
+11008,4096,4096,0.205917,0.065552,0.752110,0.491458,0.439659,0
