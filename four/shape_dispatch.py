@@ -31,6 +31,15 @@ class ShapeDispatcher:
                 self.current = best
         return self.current
 
+    @staticmethod
+    def amx_workers(m):
+        """Keep decode launches small without oversubscribing AMX."""
+        if m <= 1:
+            return 1
+        if m <= 64:
+            return 2
+        return 2
+
 if __name__ == "__main__":
     import argparse
     p = argparse.ArgumentParser()
@@ -42,4 +51,4 @@ if __name__ == "__main__":
                 ("mlp_up", 128), ("mlp_up", 512), ("mlp_up", 128),
                 ("mlp_down", 128), ("mlp_down", 512)]
     for family, m in sequence:
-        print(family, m, d.choose(family, m, 4096, 4096 if family == "qkv" else (11008 if family == "mlp_up" else 4096)))
+        print(family, m, d.choose(family, m, 4096, 4096 if family == "qkv" else (11008 if family == "mlp_up" else 4096)), d.amx_workers(m))

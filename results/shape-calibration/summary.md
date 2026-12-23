@@ -22,3 +22,7 @@ The crossover depends on projection family. A single sequence-length threshold i
 ## Hysteresis
 
 `four/shape_dispatch.py` now retains the current backend unless the measured candidate is at least 10% faster. This prevents backend thrashing when measurements are close. The threshold is configurable for latency-sensitive or stability-sensitive deployments.
+
+## Small-batch AMX worker policy
+
+The runtime now uses one AMX worker for M=1 and two workers for M>1 through the decode range. Four workers are never selected for the current small-batch calibration because they did not improve latency.
