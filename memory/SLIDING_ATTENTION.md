@@ -37,3 +37,9 @@ error 3e-7 and gradient error 1.2e-6. On a warmed 1,024-token, dimension-64,
 window-128 run, fused forward took about 1.0 ms versus 4.0 ms for the MLX
 banded reference and 22.9 ms for dense attention. Compilation is excluded from
 that comparison.
+
+The dQ backward kernel now shares each query row's score vector and softmax
+statistics across its output lanes. On a 1,024-token case, fused backward
+timing fell from roughly 0.54 s to 0.48 s in the reference harness, while the
+maximum gradient error remained 1.2e-6. dK and dV still recompute scores per
+output element and are the next backward bottleneck.

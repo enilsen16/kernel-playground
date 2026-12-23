@@ -63,15 +63,15 @@ def _metal_gradients(q, k, v, do, scale, window):
         uint col = index % {dim};
         uint first = row + 1 > {window}u ? row + 1 - {window}u : 0u;
     """
-    dq_source = common + f"""
-        if (row >= {length}u) return;
-        float denom = 0.0f;
-        for (uint j=first; j<=row; ++j) {{ float s=0.0f; for(uint z=0;z<{dim}u;++z) s+=q[row*{dim}u+z]*k[j*{dim}u+z]; denom+=metal::exp(s*{scale}f); }}
-        float mean=0.0f;
-        for (uint j=first; j<=row; ++j) {{ float s=0.0f; for(uint z=0;z<{dim}u;++z) s+=q[row*{dim}u+z]*k[j*{dim}u+z]; float p=metal::exp(s*{scale}f)/denom; float dp=0.0f; for(uint z=0;z<{dim}u;++z) dp+=do[row*{dim}u+z]*v[j*{dim}u+z]; mean+=p*dp; }}
-        float value=0.0f;
-        for (uint j=first; j<=row; ++j) {{ float s=0.0f; for(uint z=0;z<{dim}u;++z) s+=q[row*{dim}u+z]*k[j*{dim}u+z]; float p=metal::exp(s*{scale}f)/denom; float dp=0.0f; for(uint z=0;z<{dim}u;++z) dp+=do[row*{dim}u+z]*v[j*{dim}u+z]; value += p*(dp-mean)*k[j*{dim}u+col]; }}
-        out[index]=value*{scale}f;
+    dq_source = f"""
+        uint tid=thread_position_in_threadgroup.x; uint row=thread_position_in_grid.x/{dim}; uint col=tid; if(row>={length}u)return;
+        uint first=row+1>{window}u?row+1-{window}u:0u; threadgroup float scores[{window}]; threadgroup float stats[2];
+        for(uint j=first+tid;j<=row;j+={dim}u){{float s=0.0f;for(uint z=0;z<{dim}u;++z)s+=q[row*{dim}u+z]*k[j*{dim}u+z];scores[j-first]=s*{scale}f;}}
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if(tid==0){{float m=-INFINITY;for(uint j=first;j<=row;++j)m=max(m,scores[j-first]);float d=0.0f;for(uint j=first;j<=row;++j)d+=metal::exp(scores[j-first]-m);stats[0]=m;stats[1]=d;}}
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        float mean=0.0f;for(uint j=first;j<=row;++j){{float p=metal::exp(scores[j-first]-stats[0])/stats[1];float dp=0.0f;for(uint z=0;z<{dim}u;++z)dp+=grad[row*{dim}u+z]*v[j*{dim}u+z];mean+=p*dp;}}
+        float value=0.0f;for(uint j=first;j<=row;++j){{float p=metal::exp(scores[j-first]-stats[0])/stats[1];float dp=0.0f;for(uint z=0;z<{dim}u;++z)dp+=grad[row*{dim}u+z]*v[j*{dim}u+z];value+=p*(dp-mean)*k[j*{dim}u+col];}} out[row*{dim}u+col]=value*{scale}f;
     """
     dk_source = f"""
         uint index=thread_position_in_grid.x; uint row=index/{dim}; uint col=index%{dim}; if(row>={length}u)return;
@@ -85,7 +85,8 @@ def _metal_gradients(q, k, v, do, scale, window):
     """
     def launch(name, source):
         kernel = mx.fast.metal_kernel(name=name, input_names=["q", "k", "v", "grad"], output_names=["out"], source=source.replace("do[", "grad["), compile_options={"math_mode": "fast"})
-        return kernel(inputs=[q.reshape(-1), k.reshape(-1), v.reshape(-1), do.reshape(-1)], grid=(length*dim,1,1), threadgroup=(256,1,1), output_shapes=[q.shape], output_dtypes=[q.dtype])[0]
+        group = dim if name.startswith("sliding_dq") else 256
+        return kernel(inputs=[q.reshape(-1), k.reshape(-1), v.reshape(-1), do.reshape(-1)], grid=(length*dim,1,1), threadgroup=(group,1,1), output_shapes=[q.shape], output_dtypes=[q.dtype])[0]
     return launch(f"sliding_dq_{length}_{dim}_{window}", dq_source), launch(f"sliding_dk_{length}_{dim}_{window}", dk_source), launch(f"sliding_dv_{length}_{dim}_{window}", dv_source)
 
 
