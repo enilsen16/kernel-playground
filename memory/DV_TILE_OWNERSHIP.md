@@ -56,3 +56,14 @@ matrix fragments. It also matches autograd at length 256 and window 64 with
 error below `1e-6`. Its mean timing was 24.9 ms versus 29.3 ms for the scalar
 prototype at length 128, but 57.4 ms versus 45.1 ms at length 256. The larger
 case shows that scalar softmax-denominator recomputation is now the bottleneck.
+
+The prototype now computes one full-window denominator per query row in
+threadgroup memory and reuses it across all output lanes. At length 128 and
+window 32 this reduced the simdgroup timing to `1.0 ms`. At length 256 and
+window 64 it reached `3.5 ms`, with maximum error still below `1e-6`. A length
+512, window 128 run remained within `1.2e-6` error and took `6.0 ms`.
+
+Denominators are still recomputed once per key-tile owner group. Eliminating
+that cross-group duplication will require either a separate LSE/denominator
+pass or a producer-consumer schedule, so it should be evaluated after this
+local reuse optimization is integrated into the full backward path.

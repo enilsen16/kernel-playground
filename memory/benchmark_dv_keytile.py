@@ -81,6 +81,7 @@ def keytile_dv_simdgroup(q, k, v, do, scale, window, tile=32, qtile=32,
         threadgroup float q_tile[32 * {dim}];
         threadgroup float k_tile[{dim} * 32];
         threadgroup float score_tile[32 * 32];
+        threadgroup float denom_tile[32];
         if (key < {length}u) {{
             for (uint qb = 0u; qb < {length}u; qb += 32u) {{
                 // Load a complete Q tile and the owned K tile. K is stored
@@ -121,6 +122,25 @@ def keytile_dv_simdgroup(q, k, v, do, scale, window, tile=32, qtile=32,
                 }}
                 threadgroup_barrier(mem_flags::mem_threadgroup);
 
+                // Compute each row's full-window softmax denominator once.
+                // Every output lane below reuses this value instead of
+                // repeating the reduction for every key and output column.
+                if (tid < 32u) {{
+                    uint i = qb + tid;
+                    float denom = 0.0f;
+                    if (i < {length}u) {{
+                        uint first = i + 1u > {window}u ? i + 1u - {window}u : 0u;
+                        for (uint j = first; j <= i; ++j) {{
+                            float s = 0.0f;
+                            for (uint z = 0u; z < {dim}u; ++z)
+                                s += q[i * {dim}u + z] * k[j * {dim}u + z];
+                            denom += metal::exp(s * {scale}f);
+                        }}
+                    }}
+                    denom_tile[tid] = denom;
+                }}
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+
                 // Every owner lane consumes its score row. The denominator
                 // still covers the entire local window, including keys in
                 // other tiles.
@@ -130,14 +150,8 @@ def keytile_dv_simdgroup(q, k, v, do, scale, window, tile=32, qtile=32,
                     for (uint i = qb; i < min(qb + 32u, {length}u); ++i) {{
                         uint first = i + 1u > {window}u ? i + 1u - {window}u : 0u;
                         if (key < first || key > i) continue;
-                        float denom = 0.0f;
-                        for (uint j = first; j <= i; ++j) {{
-                            float s = 0.0f;
-                            for (uint z = 0u; z < {dim}u; ++z)
-                                s += q[i * {dim}u + z] * k[j * {dim}u + z];
-                            denom += metal::exp(s * {scale}f);
-                        }}
-                        float p = metal::exp(score_tile[(i - qb) * 32u + key_off] * {scale}f) / denom;
+                        float p = metal::exp(score_tile[(i - qb) * 32u + key_off] * {scale}f) /
+                                  denom_tile[i - qb];
                         partial += p * grad[i * {dim}u + col];
                     }}
                     // Multiple query tiles contribute to the same output.
