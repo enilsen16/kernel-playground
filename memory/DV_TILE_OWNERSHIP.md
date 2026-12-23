@@ -50,3 +50,9 @@ Using the MLX environment in the Qwen run directory, the prototype matches MLX
 autograd for dV with a maximum absolute error of `3.6e-7` at length 64,
 dimension 64, and window 16. At length 128 and window 32 the error is
 `7.2e-7`. These runs exercise multiple query tiles for each key tile.
+
+The `--simdgroup` variant replaces only the owned 32x32 score tile with 8x8
+matrix fragments. It also matches autograd at length 256 and window 64 with
+error below `1e-6`. Its mean timing was 24.9 ms versus 29.3 ms for the scalar
+prototype at length 128, but 57.4 ms versus 45.1 ms at length 256. The larger
+case shows that scalar softmax-denominator recomputation is now the bottleneck.
