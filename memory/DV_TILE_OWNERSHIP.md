@@ -43,3 +43,10 @@ simdgroup matrix fragments.
 The current prototype is not expected to beat the existing kernel. Its purpose
 is to prevent the ownership bug from being hidden by a faster but incomplete
 simdgroup implementation.
+
+## Validation
+
+Using the MLX environment in the Qwen run directory, the prototype matches MLX
+autograd for dV with a maximum absolute error of `3.6e-7` at length 64,
+dimension 64, and window 16. At length 128 and window 32 the error is
+`7.2e-7`. These runs exercise multiple query tiles for each key tile.

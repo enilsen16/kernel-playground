@@ -41,7 +41,7 @@ def keytile_dv(q, k, v, do, scale, window, tile=32, qtile=32, lanes_per_key=8):
                     for (uint z = 0u; z < {dim}u; ++z)
                         score += q[i * {dim}u + z] * k[key * {dim}u + z];
                     float p = metal::exp(score * {scale}f) / denom;
-                    acc += p * do[i * {dim}u + col];
+                        acc += p * grad[i * {dim}u + col];
                 }}
             }}
             out[key * {dim}u + col] = acc;
@@ -49,7 +49,7 @@ def keytile_dv(q, k, v, do, scale, window, tile=32, qtile=32, lanes_per_key=8):
     """
     kernel = mx.fast.metal_kernel(
         name=f"keytile_dv_{length}_{dim}_{window}_{tile}_{qtile}",
-        input_names=["q", "k", "v", "do"], output_names=["out"],
+        input_names=["q", "k", "v", "grad"], output_names=["out"],
         source=source, compile_options={"math_mode": "fast"})
     groups = (length + tile - 1) // tile
     return kernel(
