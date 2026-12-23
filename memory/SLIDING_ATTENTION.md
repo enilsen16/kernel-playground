@@ -63,3 +63,10 @@ The integrated backward check remains below `1.2e-6` gradient error for the
 tested dimension-128 case. A warm length-256, dimension-64, window-64 run took
 about `6.7 ms`, compared with `20.5 ms` for the previous scalar dK/dV path.
 Compilation is excluded from that comparison.
+
+Longer warmed comparisons against the pre-tiled scalar dK/dV path show the
+scaling benefit. At length 512 and window 128, fused backward fell from about
+`155 ms` to `15 ms`. At length 1024 and window 256, it fell from `1.78 s` to
+`46 ms`. The optimized length-2048, window-512 run took `195 ms` with
+`7.2e-7` gradient error. The scalar length-2048 comparison hit an internal
+Metal command-buffer error, so no baseline number is reported for that case.
