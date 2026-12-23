@@ -16,41 +16,29 @@ def fused_sliding_attention(q, k, v, scale, window):
     """Fused Metal forward path with no materialized score matrix."""
     length, dim = q.shape[1], q.shape[2]
     source = f"""
-        uint index = thread_position_in_grid.x;
-        uint row = index / {dim};
-        uint col = index % {dim};
+        uint tid = thread_position_in_threadgroup.x;
+        uint row = thread_position_in_grid.x / {dim};
+        uint col = tid;
         if (row >= {length}u) return;
         uint first = row + 1 > {window}u ? row + 1 - {window}u : 0u;
-        float max_score = -INFINITY;
-        for (uint key = first; key <= row; ++key) {{
-            float score = 0.0f;
-            for (uint d = 0; d < {dim}u; ++d)
-                score += q[row * {dim}u + d] * k[key * {dim}u + d];
-            score *= {scale}f;
-            max_score = max(max_score, score);
-        }}
-        float denom = 0.0f;
-        for (uint key = first; key <= row; ++key) {{
-            float score = 0.0f;
-            for (uint d = 0; d < {dim}u; ++d)
-                score += q[row * {dim}u + d] * k[key * {dim}u + d];
-            denom += metal::exp(score * {scale}f - max_score);
-        }}
+        threadgroup float shared_scores[{window}];
+        threadgroup float shared_stats[2];
+        for (uint key = first + tid; key <= row; key += {dim}u) {{ float score=0.0f; for(uint d=0;d<{dim}u;++d) score += q[row*{dim}u+d]*k[key*{dim}u+d]; shared_scores[key-first]=score*{scale}f; }}
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tid == 0) {{ float max_score=-INFINITY; for(uint key=first;key<=row;++key) max_score=max(max_score,shared_scores[key-first]); float denom=0.0f; for(uint key=first;key<=row;++key) denom+=metal::exp(shared_scores[key-first]-max_score); shared_stats[0]=max_score; shared_stats[1]=denom; }}
+        threadgroup_barrier(mem_flags::mem_threadgroup);
         float value = 0.0f;
         for (uint key = first; key <= row; ++key) {{
-            float score = 0.0f;
-            for (uint d = 0; d < {dim}u; ++d)
-                score += q[row * {dim}u + d] * k[key * {dim}u + d];
-            value += metal::exp(score * {scale}f - max_score) / denom * v[key * {dim}u + col];
+            value += metal::exp(shared_scores[key-first]-shared_stats[0]) / shared_stats[1] * v[key*{dim}u+col];
         }}
-        out[index] = value;
+        out[row*{dim}u+col] = value;
     """
     kernel = mx.fast.metal_kernel(
         name=f"sliding_attention_{length}_{dim}_{window}",
         input_names=["q", "k", "v"], output_names=["out"], source=source,
         compile_options={"math_mode": "fast"})
     return kernel(inputs=[q.reshape(-1), k.reshape(-1), v.reshape(-1)],
-                  grid=(length * dim, 1, 1), threadgroup=(256, 1, 1),
+                  grid=(length * dim, 1, 1), threadgroup=(dim, 1, 1),
                   output_shapes=[q.shape], output_dtypes=[q.dtype])[0]
 
 

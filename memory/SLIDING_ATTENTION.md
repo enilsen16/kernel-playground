@@ -22,3 +22,10 @@ dQ, dK, and dV kernels. At 1,024 tokens, dimension 64, and a 128-token window,
 fused forward plus backward used 3.7 MB versus 17.0 MB for dense autograd, a
 4.6x reduction. Maximum gradient error was 1.2e-6. The backward kernels
 recompute local scores instead of retaining them, trading compute for memory.
+
+The forward kernel now uses one threadgroup per query row. Lanes cooperatively
+compute the local score vector into threadgroup memory, then reuse it across
+all output features. This preserves the fused memory behavior and gradient
+checks. The first threadgroup schedule is currently slower than the earlier
+version because softmax reduction and barriers dominate, so it is an
+optimization experiment rather than a measured speedup.
