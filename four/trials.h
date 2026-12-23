@@ -111,3 +111,12 @@ static void contention_sweep(void) {
         trial(id, 3, contention_windows);
     }
 }
+
+static void long_size_sweep(void) {
+    energy=meter(CFSTR("Energy Model"));
+    memory=meter(CFSTR("AMC Stats"));
+    puts("round,mask,window,seconds,cpu,amx,gpu,ane,cpu_j,gpu_j,ane_j,read_B,write_B,thermal");
+    contention_mode = false;
+    contention_window_us = 500000;
+    for (int rep=0; rep<5; rep++) trial(rep, 2, 4);
+}

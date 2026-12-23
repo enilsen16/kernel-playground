@@ -144,6 +144,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     free(out);
     if (optimized) trials(false);
     else if (argc==2 && !strcmp(argv[1],"sweep")) contention_sweep();
+    else if (argc==2 && !strcmp(argv[1],"long")) long_size_sweep();
     else if (argc==2 && !strcmp(argv[1],"diagnose")) diagnose(false);
     else if (shared || (argc==2 && !strcmp(argv[1],"depth"))) diagnose(true);
     else trials(argc>1);

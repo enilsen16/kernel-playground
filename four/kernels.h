@@ -4,6 +4,9 @@
 #ifndef N
 #define N 1024
 #endif
+#ifndef BLOCK
+#define BLOCK 32
+#endif
 enum { NN = N*N };
 static float a[NN], b[NN], ref[NN];
 static _Alignas(128) float left[NN], right[NN];
@@ -44,8 +47,10 @@ static __attribute__((noinline)) void neon(float *out) {
 
 static __attribute__((noinline)) void amx(float *out) {
     __asm__ volatile("nop\nnop\nnop\n.word 0x201220" ::: "memory");
-    for (int i=0; i<N; i+=32)
-        for (int j=0; j<N; j+=32) {
+    for (int ib=0; ib<N; ib+=BLOCK)
+        for (int jb=0; jb<N; jb+=BLOCK)
+            for (int i=ib; i<ib+BLOCK && i<N; i+=32)
+        for (int j=jb; j<jb+BLOCK && j<N; j+=32) {
             for (int k=0; k<N; k++) {
                 ISSUE(0, (uintptr_t)(right+j*N+k*32) | (1ull<<62));
                 ISSUE(1, (uintptr_t)(left+i*N+k*32) | (1ull<<62));
