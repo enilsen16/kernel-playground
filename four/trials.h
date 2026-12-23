@@ -7,6 +7,8 @@ static Meter energy, memory;
 static int sweep_cpu_workers = 4;
 static int sweep_amx_workers = 2;
 static bool contention_mode = false;
+static int contention_windows = 8;
+static int contention_window_us = 250000;
 
 static double now(void) {
     return clock_gettime_nsec_np(CLOCK_UPTIME_RAW)*1e-9;
@@ -50,7 +52,7 @@ static void trial(int round, int mask, int windows) {
     for (int i=0; i<4; i++) last[i]=atomic_load(&done[i]);
     double start=now();
     for (int w=0; w<windows; w++) @autoreleasepool {
-        usleep(250000);
+        usleep(contention_mode ? contention_window_us : 250000);
         NSDictionary *e=sample(&energy), *m=sample(&memory);
         CHECK(e[@"CPU Energy"] && e[@"GPU Energy"] && e[@"ANE0"] && m[@"DCS RD"] && m[@"DCS WR"],
               @"Required counters missing %@ %@",e.allKeys,m.allKeys);
@@ -98,11 +100,14 @@ static void contention_sweep(void) {
     contention_mode = true;
     int cpu[] = {0,1,2,4};
     int amx[] = {1,2,4};
-    for (int ci=0; ci<4; ci++) for (int ai=0; ai<3; ai++) {
+    contention_windows = 4;
+    contention_window_us = 500000;
+    for (int rep=0; rep<5; rep++) for (int ci=0; ci<4; ci++) for (int ai=0; ai<3; ai++) {
         sweep_cpu_workers=cpu[ci]; sweep_amx_workers=amx[ai];
-        // AMX alone and CPU+AMX isolate contention while retaining the normal
-        // warmup and eight 250 ms measurement windows.
-        trial(ci*3+ai, 2, 8);
-        trial(ci*3+ai, 3, 8);
+        // AMX alone and CPU+AMX isolate contention. Five repetitions and
+        // four 500 ms windows reduce short-window counter noise.
+        int id = rep*24 + ci*3 + ai;
+        trial(id, 2, contention_windows);
+        trial(id, 3, contention_windows);
     }
 }
