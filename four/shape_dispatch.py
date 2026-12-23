@@ -29,6 +29,8 @@ class ShapeDispatcher:
             improvement = (current_latency / lat[best] - 1.0) * 100
             if improvement >= self.confidence_pct:
                 self.current = best
+        if self.current == "amx2" and self.amx_workers(m) == 1:
+            return "amx1"
         return self.current
 
     @staticmethod
