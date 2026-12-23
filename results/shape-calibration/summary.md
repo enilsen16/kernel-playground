@@ -18,3 +18,7 @@ The table covers QKV, MLP-up, and MLP-down projections at sequence lengths 1, 32
 | MLP down | 512 | GPU | 18.050 ms | 120.7% |
 
 The crossover depends on projection family. A single sequence-length threshold is inadequate. The policy should key on family and shape, with a confidence margin before switching backends.
+
+## Hysteresis
+
+`four/shape_dispatch.py` now retains the current backend unless the measured candidate is at least 10% faster. This prevents backend thrashing when measurements are close. The threshold is configurable for latency-sensitive or stability-sensitive deployments.
