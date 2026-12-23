@@ -12,6 +12,48 @@ from time import perf_counter
 import mlx.core as mx
 
 
+def fused_sliding_attention(q, k, v, scale, window):
+    """Fused Metal forward path with no materialized score matrix."""
+    length, dim = q.shape[1], q.shape[2]
+    source = f"""
+        uint index = thread_position_in_grid.x;
+        uint row = index / {dim};
+        uint col = index % {dim};
+        if (row >= {length}u) return;
+        uint first = row + 1 > {window}u ? row + 1 - {window}u : 0u;
+        float max_score = -INFINITY;
+        for (uint key = first; key <= row; ++key) {{
+            float score = 0.0f;
+            for (uint d = 0; d < {dim}u; ++d)
+                score += q[row * {dim}u + d] * k[key * {dim}u + d];
+            score *= {scale}f;
+            max_score = max(max_score, score);
+        }}
+        float denom = 0.0f;
+        for (uint key = first; key <= row; ++key) {{
+            float score = 0.0f;
+            for (uint d = 0; d < {dim}u; ++d)
+                score += q[row * {dim}u + d] * k[key * {dim}u + d];
+            denom += metal::exp(score * {scale}f - max_score);
+        }}
+        float value = 0.0f;
+        for (uint key = first; key <= row; ++key) {{
+            float score = 0.0f;
+            for (uint d = 0; d < {dim}u; ++d)
+                score += q[row * {dim}u + d] * k[key * {dim}u + d];
+            value += metal::exp(score * {scale}f - max_score) / denom * v[key * {dim}u + col];
+        }}
+        out[index] = value;
+    """
+    kernel = mx.fast.metal_kernel(
+        name=f"sliding_attention_{length}_{dim}_{window}",
+        input_names=["q", "k", "v"], output_names=["out"], source=source,
+        compile_options={"math_mode": "fast"})
+    return kernel(inputs=[q.reshape(-1), k.reshape(-1), v.reshape(-1)],
+                  grid=(length * dim, 1, 1), threadgroup=(256, 1, 1),
+                  output_shapes=[q.shape], output_dtypes=[q.dtype])[0]
+
+
 def dense_attention(q, k, v, scale):
     scores = (q @ k.swapaxes(-1, -2)) * scale
     return mx.softmax(scores, axis=-1) @ v
@@ -60,6 +102,12 @@ def run(length, dim, window, chunk, backward):
 
     dense_time, dense_peak, dense_result = measure(dense_fn)
     band_time, band_peak, band_result = measure(band_fn)
+    mx.reset_peak_memory()
+    fused_start = perf_counter()
+    fused_out = fused_sliding_attention(q, k, v, scale, window)
+    mx.eval(fused_out)
+    fused_time = perf_counter() - fused_start
+    fused_peak = mx.get_peak_memory()
 
     # Compare forward values separately because backward returns gradients.
     dense_out = dense_attention(q, k, v, scale)
@@ -69,12 +117,16 @@ def run(length, dim, window, chunk, backward):
     masked_dense = sliding_attention(q, k, v, scale, window, length)
     mx.eval(masked_dense)
     error = mx.max(mx.abs(masked_dense - band_out)).item()
+    fused_error = mx.max(mx.abs(masked_dense - fused_out)).item()
     return dict(length=length, dim=dim, window=window, chunk=chunk,
                 backward=backward, dense_seconds=dense_time,
                 banded_seconds=band_time, dense_peak_bytes=int(dense_peak),
                 banded_peak_bytes=int(band_peak),
                 memory_ratio=dense_peak / max(1, band_peak),
-                max_forward_error=float(error))
+                fused_seconds=fused_time, fused_peak_bytes=int(fused_peak),
+                fused_memory_ratio=dense_peak / max(1, fused_peak),
+                max_forward_error=float(error),
+                max_fused_error=float(fused_error))
 
 
 def main():

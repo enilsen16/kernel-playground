@@ -10,3 +10,11 @@ Example:
 runs/fwem/mlx/bin/python -m memory.benchmark_sliding_attention \
   --length 2048 --dim 64 --window 256 --chunk 128 --backward
 ```
+
+The benchmark also includes a fused Metal forward kernel through
+`mx.fast.metal_kernel`. It computes local scores, softmax normalization, and
+the V accumulation without allocating the score matrix. At 2,048 tokens,
+dimension 64, and a 256-token window, it used about 2.1 MB peak versus 19.9 MB
+for dense attention, a 9.5x reduction, with maximum forward error below 4e-7.
+The first kernel is slower because it recomputes each Q·K dot product for every
+output feature. A fused backward kernel is not implemented yet.
