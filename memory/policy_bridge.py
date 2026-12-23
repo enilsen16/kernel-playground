@@ -34,6 +34,34 @@ def classify(lm, tok, question, lines):
     return [line for line, text in zip(lines, texts) if "KEEP" in text.upper()]
 
 
+def classify_logits(lm, tok, question, lines):
+    """Classify from the first-token KEEP/DROP logit instead of free text.
+
+    Qwen tokenizes both a leading-space and non-leading-space form. Comparing
+    both forms avoids the generation parser's strong DROP prior and makes the
+    decision a calibrated two-class choice.
+    """
+    import mlx.core as mx
+    from mlx_lm.generate import generate_step
+    keep_ids = [tok.encode("KEEP")[0], tok.encode(" KEEP")[0]]
+    drop_ids = [tok.encode("DROP")[0], tok.encode(" DROP")[0]]
+    kept = []
+    for line in lines:
+        messages = [
+            dict(role="system", content=SYSTEM),
+            dict(role="user", content=f"Question: {question}\nLine: {line}"),
+        ]
+        prompt = tok.apply_chat_template(messages, tokenize=True,
+                                         add_generation_prompt=True,
+                                         enable_thinking=False)
+        _, logprobs = next(generate_step(mx.array(prompt), lm, max_tokens=1))
+        keep = max(float(logprobs[i]) for i in keep_ids)
+        drop = max(float(logprobs[i]) for i in drop_ids)
+        if keep > drop:
+            kept.append(line)
+    return kept
+
+
 def run(policy_model, policy_adapter, store_dir, out, limit_stories=None):
     from mlx_lm import load
     from .runtime import Memory
@@ -80,7 +108,8 @@ def run(policy_model, policy_adapter, store_dir, out, limit_stories=None):
     print(json.dumps(summary, indent=2))
 
 
-def run_babilong(policy_model, policy_adapter, store_dir, out, limit=3):
+def run_babilong(policy_model, policy_adapter, store_dir, out, limit=3,
+                 logit=False):
     import sys
     from .assets import ROOT
     from .babilong import dataset, split
@@ -112,7 +141,8 @@ def run_babilong(policy_model, policy_adapter, store_dir, out, limit=3):
         # The policy is query-conditioned.  Classify for the person asked
         # about, rather than unioning evidence for every person in the story.
         person = sample.question.split()[-1].rstrip("?")
-        kept = set(classify(policy, tok, f"Where is {person}?", lines))
+        classifier = classify_logits if logit else classify
+        kept = set(classifier(policy, tok, f"Where is {person}?", lines))
         selected_indices = [index for index, line in enumerate(lines) if line in kept]
         window = 4
         selected_positions = set()
@@ -153,6 +183,7 @@ def main(argv=None):
     parser.add_argument("--limit-stories", type=int)
     parser.add_argument("--babilong", action="store_true")
     parser.add_argument("--limit", type=int, default=3)
+    parser.add_argument("--logit", action="store_true")
     args = vars(parser.parse_args(argv))
     babilong = args.pop("babilong")
     limit = args.pop("limit")

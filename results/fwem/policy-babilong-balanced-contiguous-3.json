@@ -1,0 +1,71 @@
+{
+  "summary": {
+    "n": 3,
+    "full_correct": 1,
+    "compressed_correct": 1,
+    "selected_lines": 668,
+    "prefix_lines": 720
+  },
+  "rows": [
+    {
+      "id": "qa1-16k-004",
+      "gold": "bedroom",
+      "prefix_lines": 171,
+      "selected_lines": 160,
+      "full": {
+        "answer": "Sandra is in the kitchen.",
+        "reads": 5,
+        "tokens": 7,
+        "truncated": false
+      },
+      "compressed": {
+        "answer": "Sandra is in the kitchen.",
+        "reads": 5,
+        "tokens": 7,
+        "truncated": false
+      },
+      "full_correct": false,
+      "compressed_correct": false
+    },
+    {
+      "id": "qa1-16k-006",
+      "gold": "garden",
+      "prefix_lines": 288,
+      "selected_lines": 247,
+      "full": {
+        "answer": "In the kitchen.",
+        "reads": 4,
+        "tokens": 4,
+        "truncated": false
+      },
+      "compressed": {
+        "answer": "In the kitchen.",
+        "reads": 4,
+        "tokens": 4,
+        "truncated": false
+      },
+      "full_correct": false,
+      "compressed_correct": false
+    },
+    {
+      "id": "qa1-16k-008",
+      "gold": "kitchen",
+      "prefix_lines": 261,
+      "selected_lines": 261,
+      "full": {
+        "answer": "Mary is in the kitchen.",
+        "reads": 4,
+        "tokens": 6,
+        "truncated": false
+      },
+      "compressed": {
+        "answer": "Mary is in the kitchen.",
+        "reads": 4,
+        "tokens": 6,
+        "truncated": false
+      },
+      "full_correct": true,
+      "compressed_correct": true
+    }
+  ]
+}
