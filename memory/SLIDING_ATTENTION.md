@@ -64,6 +64,14 @@ tested dimension-128 case. A warm length-256, dimension-64, window-64 run took
 about `6.7 ms`, compared with `20.5 ms` for the previous scalar dK/dV path.
 Compilation is excluded from that comparison.
 
+An overlap-aware experiment widens the dK/dV ownership unit from 32 to 64 key
+rows. Two simdgroups compute adjacent 32x32 score halves after sharing the
+same query-tile load. This is numerically correct, including the dimension-128
+streamed path, but it is not universally faster. On the tested M1 setup the
+512-thread group loses occupancy for the smallest and largest cases, so the
+dispatcher currently selects the 64-row version only for sequence lengths from
+768 through 1535 and keeps the 32-row kernel elsewhere.
+
 Longer warmed comparisons against the pre-tiled scalar dK/dV path show the
 scaling benefit. At length 512 and window 128, fused backward fell from about
 `155 ms` to `15 ms`. At length 1024 and window 256, it fell from `1.78 s` to

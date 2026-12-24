@@ -151,12 +151,50 @@ def _metal_gradients(q, k, v, do, scale, window):
             threadgroup_barrier(mem_flags::mem_threadgroup);
         }}
     """
+
+    def widen_kv_tile(source):
+        """Make one dK/dV group own two adjacent 32-row key tiles."""
+        replacements = (
+            ("thread_position_in_grid.x/256u", "thread_position_in_grid.x/512u"),
+            ("uint tid=thread_position_in_threadgroup.x;", "uint tid=thread_position_in_threadgroup.x; uint sg=tid/32u;"),
+            ("key=tile_id*32u", "key=tile_id*64u"),
+            ("kt[8u*32u]", "kt[8u*64u]"),
+            ("st[32u*32u]", "st[32u*64u]"),
+            ("x<8u*32u", "x<8u*64u"),
+            ("x/32u", "x/64u"),
+            ("x%32u", "x%64u"),
+            ("tile_id*32u+r", "tile_id*64u+r"),
+            ("x+=256u", "x+=512u"),
+            ("if(tid<32u)for(uint i=0u;i<4u;++i)for(uint j=0u;j<4u;++j)a[i][j]=", "if(tid<64u)for(uint i=0u;i<4u;++i)for(uint j=0u;j<4u;++j)a[i][j]="),
+            ("if(tid<32u){simdgroup_matrix<float,8,8> kf[4];", "if(tid<64u){simdgroup_matrix<float,8,8> kf[4];"),
+            ("if(tid<32u){\n                    simdgroup_matrix<float,8,8> kf[4];", "if(tid<64u){\n                    simdgroup_matrix<float,8,8> kf[4];"),
+            ("&kt[j*8u],32u,false", "&kt[j*8u],64u,false"),
+            ("&kt[j*8u],64u,false", "&kt[sg*32u+j*8u],64u,false"),
+            ("if(tid<32u)for(uint i=0u;i<4u;++i)for(uint j=0u;j<4u;++j)simdgroup_store", "if(tid<64u)for(uint i=0u;i<4u;++i)for(uint j=0u;j<4u;++j)simdgroup_store"),
+            ("&st[i*8u*32u+j*8u],32u", "&st[i*8u*64u+sg*32u+j*8u],64u"),
+            ("&st[i*8u*64u+j*8u],64u", "&st[i*8u*64u+sg*32u+j*8u],64u"),
+            ("(i-qb)*32u+key_off", "(i-qb)*64u+key_off"),
+        )
+        for old, new in replacements:
+            source = source.replace(old, new)
+        return source
+
+    # The wider ownership unit is an experiment. It helps mid-sized long
+    # sequences, while 512-thread groups lose occupancy at the smallest and
+    # largest lengths tested so far.
+    overlap_enabled = 768 <= length < 1536
+
     def launch(name, source):
+        if overlap_enabled and (name.startswith("sliding_dk") or name.startswith("sliding_dv")):
+            source = widen_kv_tile(source)
         kernel = mx.fast.metal_kernel(name=name, input_names=["q", "k", "v", "grad"], output_names=["out"], source=source.replace("do[", "grad["), compile_options={"math_mode": "fast"})
-        group = dim if name.startswith("sliding_dq") else 256
-        grid = (length * dim, 1, 1) if name.startswith("sliding_dq") or name.startswith("sliding_dk") else (((length + 31) // 32) * 256, 1, 1)
+        group = dim if name.startswith("sliding_dq") else (512 if overlap_enabled else 256)
+        grid = (length * dim, 1, 1) if name.startswith("sliding_dq") else (
+            ((length + (63 if overlap_enabled else 31)) // (64 if overlap_enabled else 32)) * group,
+            1, 1)
         return kernel(inputs=[q.reshape(-1), k.reshape(-1), v.reshape(-1), do.reshape(-1)], grid=grid, threadgroup=(group,1,1), output_shapes=[q.shape], output_dtypes=[q.dtype])[0]
-    return launch(f"sliding_dq_{length}_{dim}_{window}", dq_source), launch(f"sliding_dk_{length}_{dim}_{window}", dk_source), launch(f"sliding_dv_{length}_{dim}_{window}", dv_source)
+    suffix = "_m64" if overlap_enabled else "_m32"
+    return launch(f"sliding_dq_{length}_{dim}_{window}{suffix}", dq_source), launch(f"sliding_dk_{length}_{dim}_{window}{suffix}", dk_source), launch(f"sliding_dv_{length}_{dim}_{window}{suffix}", dv_source)
 
 
 def dense_attention(q, k, v, scale):
