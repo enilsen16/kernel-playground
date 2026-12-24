@@ -25,3 +25,16 @@ explicit partial-plane reduction.
 The prototype currently supports windows up to 128. Larger windows require
 either a second key-range pass or a larger query tile because one 256-thread
 group cannot cover the full `window + query_tile - 1` key span.
+
+## Simdgroup score tile experiment
+
+The default path now computes each owned 32x32 QK score block with 8x8
+simdgroup matrix fragments. Use `--scalar` for the original path. Both variants
+match MLX autograd below `1e-6` on the tested length-256 and length-512 cases.
+
+The optimization is mixed. With warm runs, the simdgroup version reached
+`10.4 ms` versus `23.2 ms` at length 128, but took `13.9 ms` versus `7.4 ms`
+at length 256 and `20.7 ms` versus `16.9 ms` at length 512. The current
+simdgroup implementation only accelerates the owned QK score tile. Scalar
+denominator and dP work still dominate, and one simdgroup performs the score
+matrix work while the rest of the threadgroup waits.
