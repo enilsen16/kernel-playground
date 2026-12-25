@@ -1,0 +1,4 @@
+work/
+runs/
+results.tar.gz
+__pycache__/
