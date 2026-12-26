@@ -131,13 +131,34 @@ def read_rows(paths: Path | list[Path], limit: int | None) -> list[dict]:
     return out
 
 
+ENCODING = "chat-v2"  # bump when encode() changes; cached teacher logits are tied to it
+THINK = re.compile(r"^\s*<think>(.*?)</think>\s*(.*)$", re.S)
+
+
+def chat_messages(row: dict) -> tuple[list[dict], dict]:
+    """User/assistant messages in Inkling's own format. The template's generation prompt is empty
+    (the model emits <|message_model|> itself), so the gold answer must be rendered as an assistant
+    turn. <think> traces become reasoning_content; rows without one use thinking effort 0."""
+    gold = str(row["gold"])
+    m = THINK.match(gold)
+    assistant = ({"role": "assistant", "reasoning_content": m.group(1).strip(), "content": m.group(2).strip()}
+                 if m else {"role": "assistant", "content": gold})
+    effort = {"reasoning_effort": None if m else 0.0}  # None = template default (0.9)
+    return [{"role": "user", "content": str(row["question"])}, assistant], effort
+
+
 def encode(tokenizer, row: dict, max_length: int) -> tuple[list[int], int, bool]:
     """Return (ids, first_target_index, is_gold). Positions >= first_target are predicted."""
     if "question" in row:
-        rendered = tokenizer.apply_chat_template([{"role": "user", "content": str(row["question"])}],
-                                                 add_generation_prompt=True, tokenize=False)
-        prompt = tokenizer.encode(rendered)
-        answer = tokenizer.encode(str(row["gold"]), add_special_tokens=False)
+        messages, effort = chat_messages(row)
+        prompt_text = tokenizer.apply_chat_template(messages[:1], tokenize=False, **effort)
+        full_text = tokenizer.apply_chat_template(messages, tokenize=False, **effort)
+        if not full_text.startswith(prompt_text):
+            raise SystemExit(f"chat template prompt is not a prefix of the full render for {row['id']}")
+        prompt = tokenizer.encode(prompt_text, add_special_tokens=False)
+        answer = tokenizer.encode(full_text[len(prompt_text):], add_special_tokens=False)
+        if tokenizer.encode(full_text, add_special_tokens=False) != prompt + answer:
+            raise SystemExit(f"prompt/answer token boundary is not stable for {row['id']}")
         if not answer:
             raise SystemExit(f"empty gold answer for {row['id']}")
         prompt = prompt[-(max_length // 2):] if len(prompt) > max_length // 2 else prompt  # very long prompts: keep the end
@@ -356,13 +377,31 @@ def stage_preflight(args) -> int:
         sync(device)
         grads = {"lora": sum(int(p.grad is not None and bool(p.grad.abs().sum() > 0)) for _, p in lora),
                  "router": sum(int(p.grad is not None and bool(p.grad.abs().sum() > 0)) for _, p in router)}
-        report["backward"] = {"seconds": round(time.time() - t0, 2), "loss": float(loss),
+        report["backward"] = {"seconds": round(time.time() - t0, 2), "loss": loss.item(),
                               "tensors_with_grad": grads, "peak_gib": peak_gib(device)}
         if grads["lora"] == 0:
             raise SystemExit("backward produced no LoRA gradients")
         if router and grads["router"] == 0:
             raise SystemExit("backward produced no router gradients")
         log(f"backward ok: {report['backward']}")
+
+        # One full-length training step: the short row above says nothing about real step time or peak memory.
+        model.zero_grad(set_to_none=True)
+        rows = read_rows(args.calibration, None) + read_rows(args.heldout, None)
+        long_ids, long_start, _ = max((encode(tokenizer, r, args.max_length) for r in rows), key=lambda e: len(e[0]))
+        x = torch.tensor([long_ids], device=device)
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(device)
+        sync(device); t0 = time.time()
+        logits = logits_for(model, x)
+        pos = torch.arange(long_start - 1, len(long_ids) - 1, device=device)
+        loss = F.cross_entropy(logits[pos].float(), x[0, pos + 1])
+        loss.backward()
+        sync(device)
+        report["long_step"] = {"tokens": len(long_ids), "seconds": round(time.time() - t0, 2),
+                               "loss": loss.item(), "peak_gib": peak_gib(device)}
+        del logits, loss
+        log(f"full-length step ok: {report['long_step']}")
         report["status"] = "ok"
     finally:
         write_json(out, report)
@@ -370,14 +409,25 @@ def stage_preflight(args) -> int:
     return 0
 
 
+def load_teacher_cache(teacher_dir: Path) -> dict:
+    cache = torch.load(teacher_dir / "teacher_cache.pt", weights_only=False)
+    if cache.get("encoding") != ENCODING:
+        raise SystemExit(f"{teacher_dir}/teacher_cache.pt uses encoding {cache.get('encoding')!r}, expected "
+                         f"{ENCODING!r}; rerun the teacher stage with --force")
+    return cache
+
+
 def stage_teacher(args) -> int:
     """Cache teacher top-k for every requested row. Incremental: rows already cached are skipped,
     so variants with extra training data only pay for their new rows."""
     device = pick_device(args.device)
     cache_path = args.teacher_dir / "teacher_cache.pt"
-    cache = {"topk": args.topk, "max_length": args.max_length, "calibration": {}, "heldout": {}}
+    cache = {"topk": args.topk, "max_length": args.max_length, "encoding": ENCODING, "calibration": {}, "heldout": {}}
     if cache_path.exists() and not args.force:
         cache = torch.load(cache_path, weights_only=False)
+        if cache.get("encoding") != ENCODING:
+            raise SystemExit(f"{cache_path} was built with encoding {cache.get('encoding')!r}, this script uses "
+                             f"{ENCODING!r}; delete it or pass --force")
         if cache["topk"] != args.topk or cache.get("max_length", args.max_length) != args.max_length:
             raise SystemExit(f"existing cache uses topk={cache['topk']} max_length={cache.get('max_length')}; "
                              "pass the same values or --force to rebuild")
@@ -410,7 +460,7 @@ def stage_teacher(args) -> int:
 def stage_train(args) -> int:
     device = pick_device(args.device)
     random.seed(args.seed); torch.manual_seed(args.seed)
-    cache = torch.load(args.teacher_dir / "teacher_cache.pt", weights_only=False)
+    cache = load_teacher_cache(args.teacher_dir)
     calib = [r for r in read_rows(args.calibration, args.limit) if r["id"] in cache["calibration"]]
     train_dir = args.run_dir / "train"
     train_dir.mkdir(parents=True, exist_ok=True)
@@ -516,7 +566,7 @@ def save_checkpoint(model, router, optimizer, path: Path, update: int, history: 
 
 def stage_eval(args) -> int:
     device = pick_device(args.device)
-    cache = torch.load(args.teacher_dir / "teacher_cache.pt", weights_only=False)["heldout"]
+    cache = load_teacher_cache(args.teacher_dir)["heldout"]
     tokenizer = load_tokenizer(args.student)
     heldout = read_rows(args.heldout, args.limit)
     results = {}
