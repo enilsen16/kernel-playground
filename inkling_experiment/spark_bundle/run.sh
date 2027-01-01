@@ -8,7 +8,7 @@
 #   ./run.sh train <variant>       train + evaluate one variant (needs work/teacher/)
 #   ./run.sh queue [variants...]   teacher (if missing) then each variant in turn   (default: all, priority order)
 #   ./run.sh results               pack logs + summaries + adapters into results-<host>.tar.gz
-# Variants, in priority order: main unpruned purge90 norouter energy90 freq92_5 main_1k
+# Variants, in priority order: main unpruned purge90 random90 norouter energy90 freq92_5 main_1k
 # Extra arguments after `train <variant>` are passed to recovery.py (e.g. --epochs 1).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,11 +16,11 @@ cd "$(dirname "$0")"
 IMAGE=${IMAGE:-inkling-recovery:latest}
 WORK=${WORK:-$PWD/work}                  # models, caches and runs (~100 GB free for one variant, +20 GB per extra mask)
 HF_HOME_DIR=${HF_HOME_DIR:-$HOME/.cache/huggingface}
-ALL_VARIANTS=(main unpruned purge90 norouter energy90 freq92_5 main_1k)
+ALL_VARIANTS=(main unpruned purge90 random90 norouter energy90 freq92_5 main_1k)
 mkdir -p "$WORK/logs" "$HF_HOME_DIR"
 
 # variant -> mask file (in data/) and extra recovery.py flags
-mask_of() { case "$1" in unpruned) echo unpruned ;; main|norouter|main_1k) echo frequency90 ;; purge90) echo purge90 ;; energy90) echo energy90 ;; freq92_5) echo frequency92_5 ;;
+mask_of() { case "$1" in unpruned) echo unpruned ;; main|norouter|main_1k) echo frequency90 ;; purge90) echo purge90 ;; random90) echo random90 ;; energy90) echo energy90 ;; freq92_5) echo frequency92_5 ;;
             *) echo "unknown variant '$1' (choose: ${ALL_VARIANTS[*]})" >&2; exit 1 ;; esac; }
 flags_of() { case "$1" in
   norouter) echo --no-router ;;

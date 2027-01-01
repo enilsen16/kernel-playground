@@ -28,13 +28,14 @@ so I may send you an adjusted command.
 
 ### The real runs
 
-There are seven variants, in priority order. Each one is independent:
+There are eight variants, in priority order. Each one is independent:
 
 | Variant | What changes vs `main` |
 |---|---|
 | `main` | 90% of experts kept (frequency mask), LoRA + router training |
 | `unpruned` | Original 128-expert checkpoint, with the identical LoRA + router training. This is the ordinary fine-tuning control. |
 | `purge90` | 90% kept using a PURGE-style Stage-1 reconstruction mask, then the same recovery training |
+| `random90` | 90% kept using a deterministic uniform random mask, then the same recovery training |
 | `norouter` | router frozen, LoRA only |
 | `energy90` | a different choice of which 10% of experts to drop |
 | `freq92_5` | 92.5% of experts kept |
@@ -83,6 +84,10 @@ The `unpruned` control uses the original checkpoint directly. It is not sliced a
 additional student directory. Its training data, epochs, optimizer, LoRA targets, router learning
 rate, and evaluation are identical to `main`. Comparing `main` with `unpruned` tells us whether
 the pruned model benefits specifically from recovery or simply benefits from ordinary fine-tuning.
+
+The `random90` control keeps 115 of 128 experts in every layer using a fixed seed (`20270101`).
+It has the same pruning budget as `main` and `purge90`, so the three masks can be compared without
+confounding the amount of pruning.
 
 ### PURGE-style mask
 
