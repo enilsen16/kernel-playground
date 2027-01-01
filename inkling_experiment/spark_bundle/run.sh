@@ -2,12 +2,13 @@
 # Driver for the DGX Spark(s). Usage:
 #   ./run.sh build                 build the container image
 #   ./run.sh prepare [variant|all] download the official checkpoint, slice the student(s)   (default: main)
+#   ./run.sh purge-mask            build a PURGE-style Stage-1 reconstruction mask
 #   ./run.sh preflight             one forward + backward on the main student, report memory/timing
 #   ./run.sh teacher               dense-teacher pass, once; copy work/teacher/ to any other Spark
 #   ./run.sh train <variant>       train + evaluate one variant (needs work/teacher/)
 #   ./run.sh queue [variants...]   teacher (if missing) then each variant in turn   (default: all, priority order)
 #   ./run.sh results               pack logs + summaries + adapters into results-<host>.tar.gz
-# Variants, in priority order: main norouter energy90 freq92_5 main_1k
+# Variants, in priority order: main purge90 norouter energy90 freq92_5 main_1k
 # Extra arguments after `train <variant>` are passed to recovery.py (e.g. --epochs 1).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,11 +16,11 @@ cd "$(dirname "$0")"
 IMAGE=${IMAGE:-inkling-recovery:latest}
 WORK=${WORK:-$PWD/work}                  # models, caches and runs (~100 GB free for one variant, +20 GB per extra mask)
 HF_HOME_DIR=${HF_HOME_DIR:-$HOME/.cache/huggingface}
-ALL_VARIANTS=(main norouter energy90 freq92_5 main_1k)
+ALL_VARIANTS=(main purge90 norouter energy90 freq92_5 main_1k)
 mkdir -p "$WORK/logs" "$HF_HOME_DIR"
 
 # variant -> mask file (in data/) and extra recovery.py flags
-mask_of() { case "$1" in main|norouter|main_1k) echo frequency90 ;; energy90) echo energy90 ;; freq92_5) echo frequency92_5 ;;
+mask_of() { case "$1" in main|norouter|main_1k) echo frequency90 ;; purge90) echo purge90 ;; energy90) echo energy90 ;; freq92_5) echo frequency92_5 ;;
             *) echo "unknown variant '$1' (choose: ${ALL_VARIANTS[*]})" >&2; exit 1 ;; esac; }
 flags_of() { case "$1" in
   norouter) echo --no-router ;;
@@ -42,6 +43,18 @@ prepare() {  # slice the student for a variant unless it already exists
     --mask "data/mask_$mask.json" --out "/work/students/$mask" --verify 2>&1 | tee "$WORK/logs/prepare-$mask.log"
 }
 
+purge_mask() {
+  if [[ -f data/mask_purge90.json && "${FORCE_PURGE_MASK:-0}" != 1 ]]; then
+    echo "PURGE-style mask already exists at data/mask_purge90.json"; return
+  fi
+  in_container python build_purge_style_mask.py \
+    --source thinkingmachines/Inkling-2-Mini \
+    --calibration data/calibration_mixed64.jsonl \
+    --calibration data/openfrontier_train256.jsonl \
+    --out data/mask_purge90.json \
+    --keep 0.9 2>&1 | tee "$WORK/logs/purge-mask.log"
+}
+
 teacher() {
   if [[ -f "$WORK/teacher/teacher_cache.pt" ]]; then echo "teacher cache present"; return; fi
   prepare main
@@ -52,6 +65,7 @@ teacher() {
 train() {
   local variant=$1; shift
   mask_of "$variant" >/dev/null
+  if [[ "$variant" == purge90 && ! -f data/mask_purge90.json ]]; then purge_mask; fi
   prepare main      # the teacher pass reads the release checkpoint downloaded by this step
   prepare "$variant"
   # Incremental teacher pass: a no-op when work/teacher/ already covers this variant's rows
@@ -69,7 +83,8 @@ train() {
 stage=${1:-}; shift || true
 case "$stage" in
   build)     docker build -t "$IMAGE" . ;;
-  prepare)   if [[ "${1:-main}" == all ]]; then for v in "${ALL_VARIANTS[@]}"; do prepare "$v"; done; else prepare "${1:-main}"; fi ;;
+  purge-mask) purge_mask ;;
+  prepare)   if [[ "${1:-main}" == all ]]; then for v in "${ALL_VARIANTS[@]}"; do [[ "$v" == purge90 ]] && purge_mask; prepare "$v"; done; else [[ "${1:-main}" == purge90 ]] && purge_mask; prepare "${1:-main}"; fi ;;
   preflight) prepare main
              in_container python recovery.py preflight --student "$(student_of main)" --run-dir /work/runs/main "$@" \
                2>&1 | tee "$WORK/logs/preflight.log" ;;

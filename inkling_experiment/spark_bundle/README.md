@@ -18,6 +18,7 @@ at a time. Logs go to `work/logs/`.
 
 ```bash
 ./run.sh build       # ~10 min, builds the container (NGC PyTorch 26.12 + transformers 5.27.1)
+./run.sh purge-mask  # builds the PURGE-style reconstruction mask on the dense model
 ./run.sh preflight   # downloads the checkpoint, slices the 90% student, one forward + backward pass
 ```
 
@@ -27,11 +28,12 @@ so I may send you an adjusted command.
 
 ### The real runs
 
-There are five variants, in priority order. Each one is independent:
+There are six variants, in priority order. Each one is independent:
 
 | Variant | What changes vs `main` |
 |---|---|
 | `main` | 90% of experts kept (frequency mask), LoRA + router training |
+| `purge90` | 90% kept using a PURGE-style Stage-1 reconstruction mask, then the same recovery training |
 | `norouter` | router frozen, LoRA only |
 | `energy90` | a different choice of which 10% of experts to drop |
 | `freq92_5` | 92.5% of experts kept |
@@ -75,6 +77,19 @@ Send back every `results-*.tar.gz`. Everything else in `work/` can be deleted af
 | eval | Scores the pruned model before and after recovery against the original | ~50 GB |
 
 The teacher and student run in separate processes, so they never occupy memory at the same time.
+
+### PURGE-style mask
+
+`purge90` is an adaptation of the Stage-1 idea from [PURGE](https://arxiv.org/abs/2612.50731)
+for Inkling-2-Mini. It captures dense expert outputs on a small calibration sample, scores
+candidate deletions under Inkling's native top-k rerouting and gate renormalization, and greedily
+removes the experts with the smallest weighted reconstruction increase. Answer/reasoning tokens
+receive higher weight than prompt tokens. A fixed random projection keeps the search bounded.
+
+This is a runnable Stage-1 approximation, not a claim to reproduce PURGE's full convex relaxation
+and swap refinement. The mask is generated automatically by `train purge90` if it is missing.
+It is more expensive than the frequency mask because it loads the dense model and evaluates every
+expert on a small calibration sample.
 
 **Data** (in `data/`, all small): training uses 64 project calibration texts plus 256 examples (1,024 for `main_1k`) from
 [OpenFrontier-10K](https://huggingface.co/datasets/aimar00/OpenFrontier-10K) (MIT); evaluation uses 64
