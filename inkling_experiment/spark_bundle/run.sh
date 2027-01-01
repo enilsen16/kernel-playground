@@ -8,7 +8,7 @@
 #   ./run.sh train <variant>       train + evaluate one variant (needs work/teacher/)
 #   ./run.sh queue [variants...]   teacher (if missing) then each variant in turn   (default: all, priority order)
 #   ./run.sh results               pack logs + summaries + adapters into results-<host>.tar.gz
-# Variants, in priority order: main purge90 norouter energy90 freq92_5 main_1k
+# Variants, in priority order: main unpruned purge90 norouter energy90 freq92_5 main_1k
 # Extra arguments after `train <variant>` are passed to recovery.py (e.g. --epochs 1).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,11 +16,11 @@ cd "$(dirname "$0")"
 IMAGE=${IMAGE:-inkling-recovery:latest}
 WORK=${WORK:-$PWD/work}                  # models, caches and runs (~100 GB free for one variant, +20 GB per extra mask)
 HF_HOME_DIR=${HF_HOME_DIR:-$HOME/.cache/huggingface}
-ALL_VARIANTS=(main purge90 norouter energy90 freq92_5 main_1k)
+ALL_VARIANTS=(main unpruned purge90 norouter energy90 freq92_5 main_1k)
 mkdir -p "$WORK/logs" "$HF_HOME_DIR"
 
 # variant -> mask file (in data/) and extra recovery.py flags
-mask_of() { case "$1" in main|norouter|main_1k) echo frequency90 ;; purge90) echo purge90 ;; energy90) echo energy90 ;; freq92_5) echo frequency92_5 ;;
+mask_of() { case "$1" in unpruned) echo unpruned ;; main|norouter|main_1k) echo frequency90 ;; purge90) echo purge90 ;; energy90) echo energy90 ;; freq92_5) echo frequency92_5 ;;
             *) echo "unknown variant '$1' (choose: ${ALL_VARIANTS[*]})" >&2; exit 1 ;; esac; }
 flags_of() { case "$1" in
   norouter) echo --no-router ;;
@@ -28,7 +28,7 @@ flags_of() { case "$1" in
   # so main vs main_1k isolates data diversity rather than compute.
   main_1k)  echo --calibration data/calibration_mixed64.jsonl --calibration data/openfrontier_train1024.jsonl --epochs 1 ;;
   *) echo ;; esac; }
-student_of() { echo "/work/students/$(mask_of "$1")"; }
+student_of() { if [[ "$1" == unpruned ]]; then echo "thinkingmachines/Inkling-2-Mini"; else echo "/work/students/$(mask_of "$1")"; fi; }
 
 in_container() {
   docker run --rm --gpus all --ipc=host --ulimit memlock=-1 --ulimit stack=67108864 \
@@ -38,6 +38,7 @@ in_container() {
 
 prepare() {  # slice the student for a variant unless it already exists
   local mask; mask=$(mask_of "$1")
+  if [[ "$1" == unpruned ]]; then echo "unpruned control uses the original checkpoint"; return; fi
   if [[ -f "$WORK/students/$mask/pruning_manifest.json" ]]; then echo "student $mask already prepared"; return; fi
   in_container python slice_checkpoint.py --source thinkingmachines/Inkling-2-Mini \
     --mask "data/mask_$mask.json" --out "/work/students/$mask" --verify 2>&1 | tee "$WORK/logs/prepare-$mask.log"

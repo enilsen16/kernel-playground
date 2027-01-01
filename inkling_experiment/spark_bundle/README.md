@@ -28,11 +28,12 @@ so I may send you an adjusted command.
 
 ### The real runs
 
-There are six variants, in priority order. Each one is independent:
+There are seven variants, in priority order. Each one is independent:
 
 | Variant | What changes vs `main` |
 |---|---|
 | `main` | 90% of experts kept (frequency mask), LoRA + router training |
+| `unpruned` | Original 128-expert checkpoint, with the identical LoRA + router training. This is the ordinary fine-tuning control. |
 | `purge90` | 90% kept using a PURGE-style Stage-1 reconstruction mask, then the same recovery training |
 | `norouter` | router frozen, LoRA only |
 | `energy90` | a different choice of which 10% of experts to drop |
@@ -77,6 +78,11 @@ Send back every `results-*.tar.gz`. Everything else in `work/` can be deleted af
 | eval | Scores the pruned model before and after recovery against the original | ~50 GB |
 
 The teacher and student run in separate processes, so they never occupy memory at the same time.
+
+The `unpruned` control uses the original checkpoint directly. It is not sliced and needs no
+additional student directory. Its training data, epochs, optimizer, LoRA targets, router learning
+rate, and evaluation are identical to `main`. Comparing `main` with `unpruned` tells us whether
+the pruned model benefits specifically from recovery or simply benefits from ordinary fine-tuning.
 
 ### PURGE-style mask
 
