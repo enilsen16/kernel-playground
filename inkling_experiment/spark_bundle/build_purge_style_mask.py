@@ -77,39 +77,34 @@ def weighted_error(projected: torch.Tensor, logits: torch.Tensor, original: torc
 
 
 def collect(model, tokenizer, rows, device, max_length, tokens_per_layer, projection_dim, seed):
+    """Record (router input, router logits, dense MoE output, token weight) for a random sample of
+    tokens at every MoE layer. Looped layers run several times per forward; every pass is eligible."""
     layers = find_mlp_layers(model)
     pending = {}
     records = {layer: [] for layer in layers}
     handles = []
     current_weights = None
-    per_call = max(1, tokens_per_layer // max(1, len(rows)))
+    per_call = max(1, -(-tokens_per_layer // max(1, len(rows))))  # ceil; the surplus is subsampled below
+    picker = torch.Generator(device="cpu")
+    picker.manual_seed(seed)
 
     def gate_hook(module, args, output, layer):
-        pending[layer] = (output[0].detach(), module)
+        pending[layer] = output[0].detach()  # router logits (fp32)
 
     def mlp_hook(module, args, output, layer):
         if layer not in pending:
             return
-        logits, gate = pending.pop(layer)
+        logits = pending.pop(layer)
         hidden = args[0].detach().reshape(-1, args[0].shape[-1])
         original = output.detach().reshape(-1, output.shape[-1])
         weights = current_weights
         if weights is None or weights.numel() != hidden.shape[0]:
             weights = torch.ones(hidden.shape[0], device=hidden.device)
-        remaining = tokens_per_layer - sum(item[0].shape[0] for item in records[layer])
-        if remaining <= 0:
-            return
-        take = min(remaining, per_call)
-        if hidden.shape[0] > take:
-            # Keep both the prompt prefix and the answer suffix. This also avoids
-            # retaining every token from every calibration row on the GPU.
-            first = take // 2
-            indices = torch.cat([
-                torch.arange(first, device=hidden.device),
-                torch.arange(hidden.shape[0] - (take - first), hidden.shape[0], device=hidden.device),
-            ])
+        if hidden.shape[0] > per_call:
+            # Uniform random positions: the prompt prefix is the same boilerplate in every row.
+            indices = torch.randperm(hidden.shape[0], generator=picker)[:per_call].to(hidden.device)
             hidden, logits, original, weights = hidden[indices], logits[indices], original[indices], weights[indices]
-        records[layer].append((hidden, logits.detach(), original, weights.detach()))
+        records[layer].append((hidden, logits, original, weights))
 
     for layer, mlp in layers.items():
         handles.append(mlp.gate.register_forward_hook(lambda m, a, o, layer=layer: gate_hook(m, a, o, layer)))
@@ -123,25 +118,27 @@ def collect(model, tokenizer, rows, device, max_length, tokens_per_layer, projec
             current_weights = torch.ones(len(ids), device=device)
             current_weights[:start] = 0.5
             current_weights[start:] = 1.5
-            recovery.log(f"  calibration {index + 1}/{len(rows)}")
+            if (index + 1) % 16 == 0 or index + 1 == len(rows):
+                recovery.log(f"  calibration {index + 1}/{len(rows)}")
             with torch.no_grad():
                 recovery.logits_for(model, x)
     finally:
         for handle in handles:
             handle.remove()
 
-    generator = torch.Generator(device=device)
-    generator.manual_seed(seed)
     out = {}
     for layer, layer_records in records.items():
         if not layer_records:
             raise SystemExit(f"layer {layer} produced no calibration records")
         hidden = torch.cat([r[0] for r in layer_records], dim=0)
-        logits = torch.cat([r[1] for r in layer_records], dim=0)
+        logits = torch.cat([r[1] for r in layer_records], dim=0).float()
         original = torch.cat([r[2] for r in layer_records], dim=0)
-        weights = torch.cat([r[3] for r in layer_records], dim=0)
+        weights = torch.cat([r[3] for r in layer_records], dim=0).float()
+        if hidden.shape[0] > tokens_per_layer:  # looped layers collect one sample per pass
+            keep = torch.randperm(hidden.shape[0], generator=picker)[:tokens_per_layer].to(hidden.device)
+            hidden, logits, original, weights = hidden[keep], logits[keep], original[keep], weights[keep]
         projection = project_matrix(hidden.shape[-1], projection_dim, seed + layer, device)
-        out[layer] = (hidden, logits, original.matmul(projection), weights, projection)
+        out[layer] = (hidden, logits, original.float().matmul(projection), weights, projection)
     return layers, out
 
 
@@ -153,6 +150,10 @@ def build_mask(layers, samples, keep_count: int, top_k: int) -> dict[int, list[i
         experts = projected.shape[1]
         keep = list(range(experts))
         baseline = weighted_error(projected, logits, original, mlp.gate, keep, top_k, weights)
+        scale = float((original.pow(2).mean(dim=-1) * weights).sum() / weights.sum().clamp_min(1e-8))
+        if baseline > 1e-2 * scale:
+            raise SystemExit(f"layer {layer}: all-expert reconstruction error {baseline:.3g} vs output power "
+                             f"{scale:.3g}; the rerouting replica does not match the model")
         while len(keep) > keep_count:
             best, best_error = None, None
             # Evaluate every deletion. This is practical at Mini's 128 experts and
@@ -165,7 +166,9 @@ def build_mask(layers, samples, keep_count: int, top_k: int) -> dict[int, list[i
             keep.remove(best)
             baseline = best_error
         result[layer] = sorted(keep)
-        print(json.dumps({"layer": layer, "kept": len(keep), "reconstruction_error": baseline}), flush=True)
+        print(json.dumps({"layer": layer, "kept": len(keep), "tokens": int(hidden.shape[0]),
+                          "reconstruction_error": baseline, "relative_error": baseline / max(scale, 1e-12)}),
+              flush=True)
     return result
 
 
@@ -177,8 +180,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--keep", type=float, default=0.9)
     ap.add_argument("--max-rows", type=int, default=64)
-    ap.add_argument("--tokens-per-layer", type=int, default=64)
-    ap.add_argument("--projection-dim", type=int, default=32)
+    ap.add_argument("--tokens-per-layer", type=int, default=8192)
+    ap.add_argument("--projection-dim", type=int, default=128)
     ap.add_argument("--max-length", type=int, default=2048)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="auto")
