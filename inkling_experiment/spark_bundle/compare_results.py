@@ -10,7 +10,7 @@ import json
 import tarfile
 from pathlib import Path
 
-ORDER = ["main", "norouter", "energy90", "freq92_5", "main_1k"]
+ORDER = ["main", "unpruned", "purge90", "random90", "norouter", "energy90", "freq92_5", "main_1k"]
 
 
 def main() -> int:
